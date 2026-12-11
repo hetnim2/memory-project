@@ -1,0 +1,120 @@
+/* ========================================
+   1. 오른쪽 상단의 투명 감지 영역
+   ======================================== */
+
+.memory-volume-zone {
+  position: fixed;
+
+  top: 0;
+  right: 0;
+
+  width: 320px;
+  max-width: 100vw;
+  height: 120px;
+
+  z-index: 999999;
+
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+
+/* ========================================
+   2. 음량 조절창
+   평소에는 완전히 투명하게 숨긴다.
+   ======================================== */
+
+.memory-volume-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px 18px;
+
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: 30px;
+
+  color: white;
+
+  opacity: 0;
+  pointer-events: none;
+
+  transition: opacity 0.5s ease;
+}
+
+
+/* ========================================
+   3. 마우스를 가져갔을 때만 표시한다.
+   키보드로 접근할 때도 사용할 수 있다.
+   ======================================== */
+
+.memory-volume-zone:hover .memory-volume-panel,
+.memory-volume-zone:has(:focus-visible) .memory-volume-panel {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+/* ========================================
+   4. 스피커 버튼
+   ======================================== */
+
+.memory-volume-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+
+  padding: 0;
+
+  background: transparent;
+  border: none;
+  box-shadow: none;
+
+  color: white;
+  cursor: pointer;
+}
+
+.memory-volume-button:hover {
+  background: transparent;
+}
+
+
+/* ========================================
+   5. 음량 조절 바
+   ======================================== */
+
+.memory-volume-slider {
+  width: 120px;
+  min-width: 0;
+
+  accent-color: white;
+  cursor: pointer;
+}
+
+
+/* ========================================
+   6. 현재 음량 숫자
+   ======================================== */
+
+.memory-volume-value {
+  min-width: 40px;
+
+  color: white;
+  font-size: 13px;
+
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* 터치 화면에서도 오른쪽 위를 누르면 조절할 수 있다. */
+.memory-volume-zone.is-open .memory-volume-panel { opacity:1; pointer-events:auto; }
+.memory-volume-panel { font-family: Arial, sans-serif; line-height:normal; }
+.memory-volume-zone { pointer-events:auto; }
+@media (max-width: 420px) { .memory-volume-zone { width:280px; padding:12px; height:80px; } .memory-volume-panel { gap:8px; padding:10px 14px; } .memory-volume-slider { width:100px; } }
+@media print { .memory-volume-zone { display:none !important; } }

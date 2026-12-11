@@ -1,8 +1,20 @@
-/** 추억 8개씩 10페이지 표시하고 글자 크기를 맞추는 화면 로직입니다. */
+/** 추억을 8개씩 최대 200페이지에 표시하는 화면 로직입니다. */
+
+
+// ==================================================
+// 1. 메모리 페이지 기본 설정
+// ==================================================
 
 const NOTES_PER_PAGE = 8;
-const MAX_PAGES = 50;
-const WIKIMEDIA_BASE = 'https://upload.wikimedia.org/wikipedia/commons/';
+const MAX_PAGES = 200;
+
+const WIKIMEDIA_BASE =
+    'https://upload.wikimedia.org/wikipedia/commons/';
+
+
+// ==================================================
+// 2. 기존 장식용 서명 이미지
+// ==================================================
 
 const SIGNATURES = [
     [`${WIKIMEDIA_BASE}c/cd/Vincent_van_Gogh_signature_%28Vincent%29.svg`, 0.90],
@@ -17,175 +29,384 @@ const SIGNATURES = [
     [`${WIKIMEDIA_BASE}2/25/SunjoSignature.png`, 0.95]
 ].map(([src, scale]) => ({ src, scale }));
 
-const shuffledSignatures = [...SIGNATURES].sort(() => Math.random() - 0.5);
-const memoryView = document.getElementById('memoryView');
-const noteBodies = [...document.querySelectorAll('.memory-body')];
-const mobileNoteBodies = [...document.querySelectorAll('.mobile-memory-body')];
-const pageIndicator = document.getElementById('pageIndicator');
-const previousButton = document.getElementById('prevPage');
-const nextButton = document.getElementById('nextPage');
+const shuffledSignatures =
+    [...SIGNATURES].sort(() => Math.random() - 0.5);
+
+
+// ==================================================
+// 3. PC 및 모바일 화면 요소
+// ==================================================
+
+const memoryView =
+    document.getElementById('memoryView');
+
+const noteBodies =
+    [...document.querySelectorAll('.memory-body')];
+
+const mobileNoteBodies =
+    [...document.querySelectorAll('.mobile-memory-body')];
+
+const pageIndicator =
+    document.getElementById('pageIndicator');
+
+const previousButton =
+    document.getElementById('prevPage');
+
+const nextButton =
+    document.getElementById('nextPage');
 
 let pages = createPages([]);
+
 let currentPageIndex = 0;
 
 
-/** 서버의 1차원 추억 목록을 8개씩 10페이지 배열로 바꿉니다. */
+// 출력 및 다운로드에 사용할 원본 데이터
+
+let originalMemories = [];
+
+let currentTargetName = '';
+
+
+// ==================================================
+// 4. 메모를 8개씩 200페이지로 분리
+// ==================================================
+
 function createPages(memories) {
+
     const result = Array.from(
         { length: MAX_PAGES },
         () => Array(NOTES_PER_PAGE).fill('')
     );
 
-    memories.slice(0, NOTES_PER_PAGE * MAX_PAGES).forEach((memory, index) => {
-        const pageIndex = Math.floor(index / NOTES_PER_PAGE);
-        const noteIndex = index % NOTES_PER_PAGE;
-        result[pageIndex][noteIndex] = memory;
-    });
+    memories
+        .slice(0, NOTES_PER_PAGE * MAX_PAGES)
+        .forEach((memory, index) => {
+
+            const pageIndex =
+                Math.floor(index / NOTES_PER_PAGE);
+
+            const noteIndex =
+                index % NOTES_PER_PAGE;
+
+            result[pageIndex][noteIndex] = memory;
+        });
 
     return result;
 }
 
 
-/** 긴 글이 메모지 밖으로 넘치지 않도록 글자 크기를 조금씩 줄입니다. */
+// ==================================================
+// 5. PC 메모지 글자 크기 자동 조정
+// ==================================================
+
 function fitTextToNote(textElement) {
-    const note = textElement.parentElement;
-    const stageWidth = memoryView.getBoundingClientRect().width;
 
-    // 기본 글자 크기: 너무 크거나 작아지지 않게 제한
-    let fontSize = Math.max(16, Math.min(20, stageWidth * 0.012));
+    const stageWidth =
+        memoryView.getBoundingClientRect().width;
 
-    // 아무리 긴 글이라도 13px보다 작아지지 않음
+    let fontSize = Math.max(
+        16,
+        Math.min(20, stageWidth * 0.012)
+    );
+
     const minimumSize = 13;
 
     textElement.style.fontSize = `${fontSize}px`;
 
     while (
-    (textElement.scrollHeight > textElement.clientHeight ||
-     textElement.scrollWidth > textElement.clientWidth) &&
-    fontSize > minimumSize
-) {
+        (
+            textElement.scrollHeight >
+            textElement.clientHeight ||
+
+            textElement.scrollWidth >
+            textElement.clientWidth
+        ) &&
+        fontSize > minimumSize
+    ) {
+
         fontSize -= 0.5;
 
         if (fontSize < minimumSize) {
+
             fontSize = minimumSize;
         }
 
-        textElement.style.fontSize = `${fontSize}px`;
+        textElement.style.fontSize =
+            `${fontSize}px`;
     }
 }
+
+
+// ==================================================
+// 6. 모바일 메모지 글자 크기 자동 조정
+// ==================================================
+
 function fitTextToMobileNote(textElement) {
-  let fontSize = 8;
-  const minimumSize = 6;
 
-  textElement.style.fontSize = `${fontSize}px`;
-  textElement.style.textAlign = 'left';
-  textElement.style.whiteSpace = 'pre-wrap';
-  textElement.style.wordBreak = 'keep-all';
-  textElement.style.overflowWrap = 'break-word';
-  textElement.style.lineHeight = '';
+    let fontSize = 8;
 
-  while (
-    (textElement.scrollHeight > textElement.clientHeight ||
-      textElement.scrollWidth > textElement.clientWidth) &&
-    fontSize > minimumSize
-  ) {
-    fontSize -= 0.25;
+    const minimumSize = 6;
+
     textElement.style.fontSize = `${fontSize}px`;
-  }
+
+    textElement.style.textAlign = 'left';
+
+    textElement.style.whiteSpace = 'pre-wrap';
+
+    textElement.style.wordBreak = 'keep-all';
+
+    textElement.style.overflowWrap = 'break-word';
+
+    textElement.style.lineHeight = '';
+
+    while (
+        (
+            textElement.scrollHeight >
+            textElement.clientHeight ||
+
+            textElement.scrollWidth >
+            textElement.clientWidth
+        ) &&
+        fontSize > minimumSize
+    ) {
+
+        fontSize -= 0.25;
+
+        textElement.style.fontSize =
+            `${fontSize}px`;
+    }
 }
 
-/** 짧은 메모의 오른쪽 아래에 장식용 서명을 추가합니다. */
+
+// ==================================================
+// 7. 기존 장식용 서명 표시
+// ==================================================
+
 function addSignature(noteBody, text, noteIndex) {
-    const note = noteBody.closest('.memory-text');
-    note.querySelectorAll('.memory-signature').forEach((image) => image.remove());
+
+    const note =
+        noteBody.closest('.memory-text');
+
+    note.querySelectorAll('.memory-signature')
+        .forEach(image => image.remove());
 
     if (!text || text.length > 50) {
+
         return;
     }
 
-    const signatureIndex = currentPageIndex * NOTES_PER_PAGE + noteIndex;
-    const signature = shuffledSignatures[signatureIndex % shuffledSignatures.length];
+    const signatureIndex =
+        currentPageIndex * NOTES_PER_PAGE + noteIndex;
+
+    const signature =
+        shuffledSignatures[
+            signatureIndex % shuffledSignatures.length
+        ];
+
     const image = document.createElement('img');
+
     image.className = 'memory-signature';
+
     image.src = signature.src;
+
     image.alt = '';
+
     image.setAttribute('aria-hidden', 'true');
-    image.style.transform = `scale(${signature.scale})`;
+
+    image.style.transform =
+        `scale(${signature.scale})`;
+
     note.appendChild(image);
 }
 
 
-/** 현재 페이지의 8개 메모와 페이지 번호를 다시 그립니다. */
-export function renderMemoryPage() {
-    const currentPage = pages[currentPageIndex];
+// ==================================================
+// 8. 현재 페이지 화면 표시
+// ==================================================
 
-    // PC 메모지
+export function renderMemoryPage() {
+
+    const currentPage =
+        pages[currentPageIndex];
+
+
+    // PC 메모지 8개 표시
+
     noteBodies.forEach((noteBody, index) => {
+
         const text = currentPage[index] ?? '';
+
         noteBody.textContent = text;
+
         addSignature(noteBody, text, index);
     });
 
-    // 모바일 메모지
+
+    // 모바일 메모지 8개 표시
+
     mobileNoteBodies.forEach((noteBody, index) => {
+
         const text = currentPage[index] ?? '';
+
         noteBody.textContent = text;
     });
 
-    pageIndicator.textContent = `${currentPageIndex + 1} / ${pages.length}`;
-    previousButton.disabled = currentPageIndex === 0;
-    nextButton.disabled = currentPageIndex === pages.length - 1;
+
+    // 현재 페이지 번호 표시
+
+    pageIndicator.textContent =
+        `${currentPageIndex + 1} / ${MAX_PAGES}`;
+
+    previousButton.disabled =
+        currentPageIndex === 0;
+
+    nextButton.disabled =
+        currentPageIndex === MAX_PAGES - 1;
+
+
+    // 메모지에 맞춰 글자 크기를 조정한다.
 
     requestAnimationFrame(() => {
+
         noteBodies.forEach(fitTextToNote);
+
         mobileNoteBodies.forEach(fitTextToMobileNote);
     });
 }
 
 
-/** 새 검색 결과를 넣고 항상 1페이지부터 표시합니다. */
+// ==================================================
+// 9. 이름 검색 결과 저장
+// ==================================================
+
 export function setMemories(memories, targetName) {
-    const memoryTexts = memories.map((memory) => memory.memory_content);
+
+    // 다운로드 기능에 사용할 실제 검색 결과 보관
+
+    originalMemories = [...memories];
+
+    currentTargetName = targetName;
+
+
+    // 기존 화면에 표시할 메모 내용
+
+    const memoryTexts = memories.map(
+        memory => memory.memory_content
+    );
+
     pages = createPages(memoryTexts);
+
     currentPageIndex = 0;
 
     if (memoryTexts.length === 0) {
-        pages[0][0] = `${targetName}님에게 아직 남겨진 추억이 없습니다.`;
+
+        pages[0][0] =
+            `${targetName}님에게 아직 남겨진 추억이 없습니다.`;
     }
 }
 
 
-/** 페이지 버튼, 방향키와 창 크기 변경 동작을 한 번 연결합니다. */
+// ==================================================
+// 10. 출력 및 다운로드용 데이터 제공
+// ==================================================
+// 이후 인쇄, PDF, PNG 기능에서 사용한다.
+// 화면의 빈 메모나 안내 문구는 실제 기록에 포함하지 않는다.
+
+export function getMemoryExportData() {
+
+    return {
+
+        targetName: currentTargetName,
+
+        memories: originalMemories.map(
+            memory => ({ ...memory })
+        ),
+
+        currentPage: currentPageIndex + 1,
+
+        totalPages: MAX_PAGES,
+
+        notesPerPage: NOTES_PER_PAGE
+    };
+}
+
+
+// ==================================================
+// 11. 페이지 이동 기능
+// ==================================================
+
 export function initializeMemoryBoard() {
+
     previousButton.addEventListener('click', () => {
+
         if (currentPageIndex > 0) {
+
             currentPageIndex -= 1;
+
             renderMemoryPage();
         }
     });
 
     nextButton.addEventListener('click', () => {
-        if (currentPageIndex < pages.length - 1) {
+
+        if (currentPageIndex < MAX_PAGES - 1) {
+
             currentPageIndex += 1;
+
             renderMemoryPage();
         }
     });
 
-    window.addEventListener('keydown', (event) => {
+
+    // 기존 키보드 방향키 이동 기능
+
+    window.addEventListener('keydown', event => {
+
         if (memoryView.hidden) {
+
             return;
         }
+
+        // 입력창 사용 중에는 페이지를 이동하지 않는다.
+
+        if (
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(
+                document.activeElement?.tagName
+            )
+        ) {
+
+            return;
+        }
+
+        // 출력 선택창이 열려 있을 때도 이동하지 않는다.
+
+        if (document.querySelector('dialog[open]')) {
+
+            return;
+        }
+
         if (event.key === 'ArrowLeft') {
+
             previousButton.click();
         }
+
         if (event.key === 'ArrowRight') {
+
             nextButton.click();
         }
     });
 
+
+    // 기존 창 크기 변경 대응
+
     window.addEventListener('resize', () => {
+
         if (!memoryView.hidden) {
-            requestAnimationFrame(() => noteBodies.forEach(fitTextToNote));
+
+            requestAnimationFrame(() => {
+
+                noteBodies.forEach(fitTextToNote);
+            });
         }
     });
 }

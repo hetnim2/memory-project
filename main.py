@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from config import BASE_DIR, get_settings, validate_production_settings
-from routers import auth, health, memories, pages
+from routers import auth, health, memories, pages, ai_archive, admin_export
 
 settings = get_settings()
 
@@ -29,7 +29,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# 세션 쿠키에는 사용자 번호만 서명해 저장하고 비밀번호는 넣지 않습니다.
+
+# ==================================================
+# 1. 로그인 세션 및 보안 설정
+# ==================================================
+
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret,
@@ -45,7 +49,16 @@ if settings.allowed_hosts != ("*",):
         allowed_hosts=list(settings.allowed_hosts),
     )
 
-app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+
+# ==================================================
+# 2. 정적 파일 및 기존 API 연결
+# ==================================================
+
+app.mount(
+    "/static",
+    StaticFiles(directory=BASE_DIR / "static"),
+    name="static"
+)
 
 app.include_router(pages.router)
 app.include_router(auth.router)
@@ -53,20 +66,47 @@ app.include_router(memories.router)
 app.include_router(health.router)
 
 
+# ==================================================
+# 3. LLMT AI 아카이브 API
+# ==================================================
+
+app.include_router(ai_archive.router)
+
+
+# ==================================================
+# 4. 관리자 전용 Excel 다운로드 API
+#
+# 일반 추억과 AI 아카이브 전체 기록을
+# 관리자만 Excel 파일로 다운로드할 수 있다.
+# ==================================================
+
+app.include_router(admin_export.router)
+
+
+# ==================================================
+# 5. 브라우저 보안 헤더
+# ==================================================
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
-    """브라우저의 기본 보안 동작을 강화하는 응답 헤더를 추가합니다."""
+
     response = await call_next(request)
+
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+
     return response
 
 
+# ==================================================
+# 6. 오류 처리
+# ==================================================
+
 @app.exception_handler(HTTPException)
 async def http_error_handler(_: Request, exc: HTTPException):
-    """FastAPI 오류를 프런트엔드가 읽기 쉬운 `error` 형식으로 보냅니다."""
+
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": str(exc.detail)},
@@ -76,7 +116,11 @@ async def http_error_handler(_: Request, exc: HTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(_: Request, exc: RequestValidationError):
-    """입력 형식 오류를 초보 사용자에게 이해하기 쉬운 문장으로 보냅니다."""
+
     first_error = exc.errors()[0] if exc.errors() else {}
     message = first_error.get("msg", "입력값을 확인해 주세요.")
-    return JSONResponse(status_code=422, content={"error": message})
+
+    return JSONResponse(
+        status_code=422,
+        content={"error": message}
+    )

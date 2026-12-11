@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>한장의 추억 · AI Archive</title>
+
+<style>
+
+/* ==================================================
+   1. 전체 화면 설정
+   ================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #111;
+    color: #222;
+    font-family: 'Malgun Gothic', sans-serif;
+    overflow: hidden;
+    min-height: 100dvh;
+}
+
+
+/* ==================================================
+   2. 화면 전체 사용
+   양쪽 검은색 여백이 발생하지 않도록 설정한다.
+   ================================================== */
+
+.stage {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    container-type: inline-size;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity .65s ease;
+}
+
+.stage.ready {
+    opacity: 1;
+}
+
+
+/* ==================================================
+   3. 배경 영상 및 부드러운 전환
+   ================================================== */
+
+.background {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .65s linear;
+}
+
+.background.active {
+    opacity: 1;
+}
+
+
+/* ==================================================
+   4. 모션 캡처 이미지
+
+   원본 이미지 비율을 유지하면서
+   Capture 영역에 표시한다.
+   ================================================== */
+
+.capture {
+    position: absolute;
+    left: 5.2%;
+    top: 19%;
+    width: 24%;
+    height: 49%;
+    object-fit: contain;
+}
+
+
+/* ==================================================
+   5. 세 인공지능의 상상 내용
+   ================================================== */
+
+.ai {
+    position: absolute;
+    left: 41.5%;
+    width: 53%;
+    height: 20%;
+
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    font-size: clamp(10px, 1.45cqw, 28px);
+    line-height: 1.6;
+
+    text-shadow:
+        0 0 4px #fff,
+        0 0 8px #fff;
+}
+
+#gpt {
+    top: 18%;
+}
+
+#gemini {
+    top: 47%;
+}
+
+#claude {
+    top: 77%;
+    height: 19%;
+}
+
+
+/* ==================================================
+   6. 사진과 글의 페이드 전환
+
+   페이지 이동 시 배경 영상과 음악은 유지하고
+   사진과 글만 자연스럽게 변경한다.
+   ================================================== */
+
+.data {
+    z-index: 2;
+    transition: opacity .22s ease;
+}
+
+.data.fade {
+    opacity: 0;
+}
+
+
+/* ==================================================
+   7. 페이지 이동 버튼
+
+   A Memory 바로 위에 표시한다.
+   기존보다 크고 선명하게 수정하였다.
+   ================================================== */
+
+.pager {
+    position: absolute;
+
+    left: 12.2%;
+    top: 80.5%;
+
+    transform: translateX(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: max-content;
+
+    gap: .15cqw;
+
+    font-size: clamp(11px, 1.1cqw, 22px);
+    font-weight: 600;
+
+    color: #111;
+
+    text-shadow:
+        0 0 3px #fff,
+        0 0 5px #fff;
+
+    z-index: 5;
+}
+
+.pager button,
+.pager input {
+    border: none;
+    outline: none;
+    background: transparent;
+
+    color: #111;
+    font: inherit;
+    text-align: center;
+
+    padding: 0;
+    min-height: 24px;
+}
+
+.pager button {
+    min-width: 1.3em;
+    cursor: pointer;
+    transition: opacity .2s ease;
+}
+
+.pager button:hover {
+    opacity: .65;
+}
+
+.pager button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.pager input {
+    width: 2em;
+    min-width: 0;
+    appearance: textfield;
+}
+
+.pager input::-webkit-inner-spin-button,
+.pager input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+#total {
+    white-space: nowrap;
+}
+
+
+/* ==================================================
+   8. 한장의 추억 돌아가기 버튼
+   ================================================== */
+
+.home {
+    position: absolute;
+    left: 7%;
+    top: 82%;
+    width: 26%;
+    height: 18%;
+    clip-path: polygon(50% 0,100% 0,100% 100%,0 100%,0 50%,50% 50%);
+    z-index: 3;
+    cursor: pointer;
+}
+
+
+/* ==================================================
+   9. 음악 재생 버튼
+
+   크롬 자동 재생이 제한될 경우
+   사용자가 음악을 직접 시작할 수 있다.
+   ================================================== */
+
+.sound {
+    position: absolute;
+    right: 2%;
+    bottom: 2%;
+
+    border: none;
+    background: transparent;
+
+    color: #222;
+    font-size: clamp(12px, 1.2cqw, 24px);
+
+    cursor: pointer;
+    z-index: 5;
+}
+
+
+/* ==================================================
+   10. 데이터 조회 상태 메시지
+   ================================================== */
+
+#status {
+    position: absolute;
+
+    left: 5%;
+    top: 69%;
+    width: 24%;
+
+    text-align: center;
+    font-size: 1cqw;
+
+    background: #ffffffba;
+    border-radius: 4px;
+
+    z-index: 4;
+}
+
+#status:empty {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .data {
+        transition: none;
+    }
+}
+
+/* 4번 반창고 PRINT 디자인: 기존 영상 왼쪽 하단의 반창고 위치에 배치한다. */
+.memory-home { position:absolute; left:5%; top:84%; width:14.5%; height:7%; z-index:4; cursor:pointer; }
+.archive-print { position:absolute; left:5.2%; top:13%; transform:translate(-50%,-50%); z-index:6; width:4.1cqw; padding:0; border:0; background:none; color:#aa937e; cursor:pointer; transition:transform .2s,opacity .2s; }
+.archive-print:hover:not(:disabled) { transform:translate(-50%,-50%) scale(1.1); }
+.archive-print:disabled { opacity:.65; cursor:default; }
+.archive-print:focus-visible { outline:2px solid #927052; outline-offset:2px; border-radius:8px; }
+.archive-print svg { display:block; width:100%; }
+/* AI 아카이브 전용 저장 창. 기존 화면에는 영향을 주지 않는다. */
+.archive-export { border:1px solid #d8c7b7; border-radius:18px; padding:24px; background:#faf7f2; color:#645041; width:min(1120px,96vw); max-height:96dvh; overflow:auto; box-shadow:0 16px 70px #392b2440; font-family:'Malgun Gothic',sans-serif; }
+.archive-export::backdrop { background:#342a255c; }
+.archive-export h2 { font:italic 27px Georgia,serif; margin:0 0 5px; }
+.archive-export p { font-size:13px; margin:8px 0 14px; }
+.archive-export canvas { display:block; width:auto; max-width:100%; height:auto; max-height:calc(96dvh - 245px); aspect-ratio:3508/2480; margin:0 auto; border:1px solid #dfd1c4; background:white; }
+.archive-export-preview { background:#efe6da; border-radius:9px; padding:8px; }
+.archive-export-options { position:sticky; bottom:0; background:#faf7f2; padding:5px 0; z-index:1; }
+@media(max-height:650px) { .archive-export { padding:12px; } .archive-export h2 { font-size:20px; } .archive-export p { margin:4px 0; } .archive-export-options button { min-height:50px; padding:5px; } .archive-export canvas { max-height:calc(96dvh - 185px); } }
+.archive-export-options { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+.archive-export button { font:inherit; color:#725742; background:#fffdfa; border:1px solid #d9c9ba; border-radius:9px; padding:12px 6px; cursor:pointer; }
+.archive-export button:hover,.archive-export button[aria-pressed=true] { background:#efe3d4; border-color:#aa8b70; }
+.archive-export button:disabled { opacity:.5; cursor:wait; }
+.archive-export-options svg { width:24px; height:24px; display:block; margin:0 auto 5px; }
+.archive-export-actions { display:flex; justify-content:flex-end; gap:8px; }
+.archive-export-actions button:last-child { background:#fffdfa; color:#725742; padding-inline:24px; }
+.archive-export-options button { min-height:76px; font-weight:600; }
+#archiveExportStatus { min-height:1.3em; color:#765a46; }
+#archivePrintOutput { display:none; }
+@page { size:A4 landscape; margin:0; }
+@media print {
+ html,body { margin:0!important; padding:0!important; width:auto!important; height:auto!important; min-height:0!important; overflow:visible!important; background:white!important; }
+ body > :not(#archivePrintOutput) { display:none!important; }
+ #archivePrintOutput { display:block!important; width:297mm; height:210mm; object-fit:contain; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+</style>
+    <link rel="stylesheet" href="/static/css/volume-control.css?v=20261210-2">
+    <script src="/static/js/volume-control.js?v=20261210-2"></script>
+</head>
+
+<body>
+
+<main class="stage">
+
+    <!-- =============================================
+         배경 영상
+
+         두 개의 영상 재생 요소를 사용하여
+         반복 구간을 부드럽게 연결한다.
+         ============================================= -->
+
+    <video
+        id="videoA"
+        class="background active"
+        src="/static/assets/ai_archive/result.mp4"
+        muted
+        playsinline
+        preload="auto">
+    </video>
+
+    <video
+        id="videoB"
+        class="background"
+        src="/static/assets/ai_archive/result.mp4"
+        muted
+        playsinline
+        preload="auto">
+    </video>
+
+
+    <!-- =============================================
+         배경 음악
+
+         영상과 별도로 음악을 반복 재생한다.
+         ============================================= -->
+
+    <audio
+        id="audioA"
+        src="/static/assets/ai_archive/result.wav"
+        preload="auto">
+    </audio>
+
+    <audio
+        id="audioB"
+        src="/static/assets/ai_archive/result.wav"
+        preload="auto">
+    </audio>
+
+
+    <!-- 음악 켜기 및 끄기 -->
+
+    
+
+
+    <!-- 모션 캡처 이미지 -->
+
+    <img
+        id="capture"
+        class="capture data"
+        alt="모션 캡처 기록"
+        hidden>
+
+
+    <!-- ChatGPT 상상 내용 -->
+
+    <div
+        id="gpt"
+        class="ai data">
+    </div>
+
+
+    <!-- Gemini 상상 내용 -->
+
+    <div
+        id="gemini"
+        class="ai data">
+    </div>
+
+
+    <!-- Claude 상상 내용 -->
+
+    <div
+        id="claude"
+        class="ai data">
+    </div>
+
+
+    <!-- 데이터 조회 상태 -->
+
+    <div
+        id="status"
+        role="status"
+        aria-live="polite">
+    </div>
+
+
+    <!-- =============================================
+         페이지 이동 기능
+         ============================================= -->
+
+    <nav
+        class="pager"
+        aria-label="AI 기록 페이지 이동">
+
+        <button
+            id="prev"
+            type="button"
+            aria-label="이전 페이지">
+            ‹
+        </button>
+
+        <input
+            id="page"
+            type="number"
+            min="1"
+            value="1"
+            aria-label="이동할 페이지">
+
+        <span id="total">/0</span>
+
+        <button
+            id="next"
+            type="button"
+            aria-label="다음 페이지">
+            ›
+        </button>
+
+    </nav>
+
+
+    <!-- 선택한 4번 반창고 SVG: 현재 AI 기록을 A4 한 장으로 인쇄한다. -->
+    <button id="archivePrint" class="archive-print" type="button" aria-label="현재 AI 추억 인쇄" title="현재 AI 추억 인쇄" disabled>
+      <svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g transform="rotate(-25 80 55)">
+          <rect x="12" y="33" width="136" height="44" rx="18" fill="#faf4ed" stroke="#e7dcd0" stroke-width="2"/>
+          <rect x="47" y="36" width="66" height="38" rx="6" fill="#fffdf9" stroke="#eee5dc" stroke-width="1.2"/>
+          <circle cx="24" cy="47" r="1.8" fill="#e2d7ca"/>
+          <circle cx="24" cy="55" r="1.8" fill="#e2d7ca"/>
+          <circle cx="24" cy="63" r="1.8" fill="#e2d7ca"/>
+          <circle cx="34" cy="47" r="1.8" fill="#e2d7ca"/>
+          <circle cx="34" cy="55" r="1.8" fill="#e2d7ca"/>
+          <circle cx="34" cy="63" r="1.8" fill="#e2d7ca"/>
+          <circle cx="126" cy="47" r="1.8" fill="#e2d7ca"/>
+          <circle cx="126" cy="55" r="1.8" fill="#e2d7ca"/>
+          <circle cx="126" cy="63" r="1.8" fill="#e2d7ca"/>
+          <circle cx="136" cy="47" r="1.8" fill="#e2d7ca"/>
+          <circle cx="136" cy="55" r="1.8" fill="#e2d7ca"/>
+          <circle cx="136" cy="63" r="1.8" fill="#e2d7ca"/>
+          <text x="80" y="61" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="600" fill="#b6a596">PRINT</text>
+          <path d="M132 38 Q143 27 144 19" fill="none" stroke="#cbd0c3" stroke-width="1.8"/>
+          <path d="M142 28 Q132 16 145 12 Q150 22 142 28Z" fill="#d2d9ca"/>
+          <path d="M138 32 Q128 23 124 27 Q125 35 138 32Z" fill="#dfe5d8"/>
+        </g>
+      </svg>
+    </button>
+    <!-- 기존 왼쪽 하단 문구와 효리·꾸리 이미지 영역을 LLMT 순간이동 버튼으로 사용한다. -->
+
+    <a class="memory-home" href="/search" aria-label="한장의 추억으로 돌아가기" title="한장의 추억"></a>
+    <a
+        class="home"
+        href="#"
+        aria-label="LLMT 순간이동"
+        title="LLMT 순간이동">
+    </a>
+
+</main>
+<dialog id="archiveExport" class="archive-export" aria-labelledby="archiveExportTitle">
+ <h2 id="archiveExportTitle">A Memory · AI Archive</h2>
+ <p>소중한 순간을 한 장의 추억으로 간직하세요.</p>
+ <div class="archive-export-preview"><canvas id="archiveExportCanvas" width="3508" height="2480" aria-label="현재 모션 캡처 이미지 및 ChatGPT, Gemini, Claude 전체 답변의 인쇄 미리보기"></canvas></div>
+ <p>저장 형식 · A4 가로 / 현재 페이지</p>
+ <div class="archive-export-options">
+  <button type="button" data-export="print" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8V2h12v6 M6 14h12v8H6Z"/><rect x="3" y="8" width="18" height="10" rx="2"/></svg>인쇄</button>
+  <button type="button" data-export="png" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 4-5 4 7"/></svg>PNG</button>
+  <button type="button" data-export="pdf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2h9l5 5v15H5Z M14 2v6h5 M8 15h8 M8 18h8"/></svg>PDF</button>
+ </div>
+ <p id="archiveExportStatus" role="status"></p>
+ <div class="archive-export-actions"><button type="button" id="archiveExportClose">닫기</button></div>
+</dialog>
+<img id="archivePrintOutput" alt="인쇄용 추억">
+
+<script>
+
+/* ==================================================
+   11. AI 아카이브 기본 설정
+   ================================================== */
+
+const API = '/api/ai-archive';
+
+const $ = id => document.getElementById(id);
+
+const dataElements = [
+    ...document.querySelectorAll('.data')
+];
+
+let records = [];
+
+let selectedId = null;
+let desiredId = null;
+
+let requestNumber = 0;
+
+let refreshing = false;
+let loading = false;
+
+const delay = ms => new Promise(
+    resolve => setTimeout(resolve, ms)
+);
+
+
+/* ==================================================
+   12. 백엔드 데이터 불러오기
+   ================================================== */
+
+async function getJSON(url) {
+
+    const response = await fetch(url, {
+        cache: 'no-store'
+    });
+
+    if (!response.ok) {
+
+        throw new Error(
+            `HTTP ${response.status}`
+        );
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+
+        throw new Error('조회 실패');
+    }
+
+    return data;
+}
+
+
+/* ==================================================
+   13. 페이지 번호 갱신
+
+   데이터베이스에 저장된 기록 수만큼
+   페이지가 자동으로 증가한다.
+   ================================================== */
+
+function updatePager() {
+
+    const index = records.findIndex(
+        r => r.id === (desiredId ?? selectedId)
+    );
+
+    if (document.activeElement !== $('page')) {
+
+        $('page').value =
+            index < 0 ? 1 : index + 1;
+    }
+
+    $('page').max =
+        Math.max(1, records.length);
+
+    $('page').style.width =
+        `${Math.max(
+            1,
+            String(records.length).length
+        ) * .65 + .35}em`;
+
+    $('page').disabled =
+        !records.length;
+
+    $('total').textContent =
+        `/${records.length}`;
+
+    $('prev').disabled =
+        index <= 0;
+
+    $('next').disabled =
+        index < 0 ||
+        index >= records.length - 1;
+}
+
+
+/* ==================================================
+   14. 선택한 기록 불러오기
+
+   현재 보고 있는 페이지의 데이터만 요청한다.
+   기록이 많아져도 모든 이미지를 한꺼번에
+   불러오지 않으므로 메모리 사용량을 줄일 수 있다.
+   ================================================== */
+
+function blackSkeleton(img) {
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+    const ctx=c.getContext('2d');if(!ctx)return img.src;
+    ctx.drawImage(img,0,0);const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+    // 투명 PNG가 아닌 기존 기록은 전체 사진을 검게 덮지 않는다.
+    let transparent=false;for(let i=3;i<pixels.length;i+=4)if(pixels[i]<8){transparent=true;break;}
+    if(!transparent)return img.src;
+    let l=c.width,r=-1,t=c.height,b=-1;
+    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(pixels[(y*c.width+x)*4+3]>8){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    if(r<l)return img.src;
+    ctx.globalCompositeOperation='source-in';ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+    const w=r-l+1,h=b-t+1,pad=Math.ceil(Math.max(w,h)*.05),o=document.createElement('canvas');o.width=w+2*pad;o.height=h+2*pad;
+    o.getContext('2d').drawImage(c,l,t,w,h,pad,pad,w,h);return o.toDataURL('image/png');
+}
+async function showPage(index) {
+
+    if (
+        index < 0 ||
+        index >= records.length
+    ) {
+        return;
+    }
+
+    const id = records[index].id;
+
+    const token = ++requestNumber;
+
+    desiredId = id;
+    loading = true;
+
+    updatePager();
+
+    $('status').textContent =
+        '기록을 불러오는 중…';
+
+    try {
+
+        const { record } = await getJSON(
+            `${API}/${id}`
+        );
+
+        if (token !== requestNumber) {
+            return;
+        }
+
+        if (
+            typeof record.image !== 'string' ||
+            !record.image.startsWith(
+                'data:image/png;base64,'
+            )
+        ) {
+
+            throw new Error('이미지 형식 오류');
+        }
+
+
+        /* 새로운 이미지가 준비될 때까지 기다린다. */
+
+        const img = new Image();
+
+        img.src = record.image;
+
+        await img.decode();
+
+        if (token !== requestNumber) {
+            return;
+        }
+
+
+        /* 기존 사진과 글을 페이드아웃한다. */
+
+        dataElements.forEach(
+            el => el.classList.add('fade')
+        );
+
+        await delay(220);
+
+        if (token !== requestNumber) {
+            return;
+        }
+
+
+        /* 모션 캡처 이미지 변경 */
+
+        // 기존 녹색 기록도 원본 DB는 건드리지 않고 검은색으로 표시한다.
+        $('capture').src = blackSkeleton(img);
+
+        $('capture').hidden = false;
+
+
+        /* ChatGPT 상상 내용 변경 */
+
+        $('gpt').textContent =
+            record.gpt_content ?? '';
+
+
+        /* Gemini 상상 내용 변경 */
+
+        $('gemini').textContent =
+            record.gemini_content ?? '';
+
+
+        /* Claude 상상 내용 변경 */
+
+        $('claude').textContent =
+            record.claude_content ?? '';
+
+
+        /* 스크롤 위치 초기화 */
+
+        ['gpt', 'gemini', 'claude'].forEach(
+            id => $(id).scrollTop = 0
+        );
+
+        selectedId = id;
+
+        $('status').textContent = '';
+
+    } catch (error) {
+
+        if (token !== requestNumber) {
+            return;
+        }
+
+        desiredId = selectedId;
+
+        $('status').textContent =
+            '기록을 불러오지 못했습니다.';
+
+        console.error(error);
+
+    } finally {
+
+        if (token === requestNumber) {
+
+            loading = false;
+
+            dataElements.forEach(
+                el => el.classList.remove('fade')
+            );
+
+            updatePager();
+        }
+    }
+}
+
+
+/* ==================================================
+   15. 새로운 기록 자동 갱신
+
+   5초마다 데이터베이스의 기록 목록을 확인한다.
+
+   새로운 기록이 추가되더라도
+   현재 열람 중인 사진과 글은 유지한다.
+   ================================================== */
+
+async function refreshList() {
+
+    if (refreshing) {
+        return;
+    }
+
+    refreshing = true;
+
+    try {
+
+        const data = await getJSON(API);
+
+        records = data.records;
+
+        updatePager();
+
+        if (!records.length) {
+
+            ++requestNumber;
+
+            loading = false;
+
+            selectedId = null;
+            desiredId = null;
+
+            $('capture').hidden = true;
+
+            ['gpt', 'gemini', 'claude'].forEach(
+                id => $(id).textContent = ''
+            );
+
+            $('status').textContent =
+                '아직 저장된 기록이 없습니다.';
+
+            return;
+        }
+
+        if (
+            !loading &&
+            !records.some(
+                r => r.id === selectedId
+            )
+        ) {
+
+            await showPage(0);
+        }
+
+    } catch (error) {
+
+        if (!loading) {
+
+            $('status').textContent =
+                '기록 목록 연결 실패. 자동으로 다시 시도합니다.';
+        }
+
+        console.error(error);
+
+    } finally {
+
+        refreshing = false;
+    }
+}
+
+
+/* ==================================================
+   16. 이전 및 다음 페이지 이동
+   ================================================== */
+
+function currentIndex() {
+
+    return records.findIndex(
+        r => r.id === (desiredId ?? selectedId)
+    );
+}
+
+$('prev').addEventListener('click', () => {
+
+    showPage(currentIndex() - 1);
+});
+
+$('next').addEventListener('click', () => {
+
+    showPage(currentIndex() + 1);
+});
+
+
+/* 페이지 번호 직접 입력 후 Enter로 이동 */
+
+$('page').addEventListener('keydown', event => {
+
+    if (event.key === 'Enter') {
+
+        const n = Number($('page').value);
+
+        $('page').blur();
+
+        if (
+            Number.isInteger(n) &&
+            n >= 1 &&
+            n <= records.length
+        ) {
+
+            showPage(n - 1);
+
+        } else {
+
+            updatePager();
+        }
+    }
+});
+
+$('page').addEventListener(
+    'blur',
+    updatePager
+);
+
+
+/* ==================================================
+   17. 영상 및 음악 재생 설정
+   ================================================== */
+
+const stage = document.querySelector('.stage');
+const inLLMT=window.parent!==window && new URLSearchParams(location.search).get('llmt')==='1';
+const llmtOrigin=`${location.protocol}//${location.hostname}:5173`;
+if(inLLMT){
+    // 영상 진입은 잠금 없이, 가림 전환의 잠금은 상위 LLMT에서 관리한다.
+    window.parent.postMessage({type:'llmt-phase',phase:'archive'},llmtOrigin);
+    let readySent=false;
+    const notifyReady=()=>{if(!readySent&&!leaving){readySent=true;window.parent.postMessage({type:'llmt-ready',phase:'archive'},llmtOrigin);}};
+    stage.addEventListener('transitionend',e=>{if(e.target===stage&&e.propertyName==='opacity'&&stage.classList.contains('ready'))notifyReady();});
+    setTimeout(notifyReady,850);
+    window.addEventListener('message',async e=>{
+        if(e.origin!==llmtOrigin||e.source!==window.parent||e.data?.type!=='llmt-leave'||leaving)return;
+        await returnToLLMT(e.data.destination==='motion'?'motion':'waiting');
+    });
+}
+
+const videos = [
+    $('videoA'),
+    $('videoB')
+];
+
+const audios = [
+    $('audioA'),
+    $('audioB')
+];
+audios.forEach(a=>window.MemoryVolume?.track(a));
+
+let vi = 0;
+let ai = 0;
+
+let videoBusy = false;
+let audioBusy = false;
+
+let soundOn = false;
+let leaving = false;
+
+let audioGeneration = 0;
+
+
+/* 음악 기본 음량 30% */
+
+const volume = 1; // 실제 음량은 공통 모듈이 관리하고 여기서는 페이드 비율만 사용한다.
+
+
+/* 영상 및 음악 페이드 시간 */
+
+const fadeVideo = .65;
+const fadeAudio = 1.2;
+
+
+/* ==================================================
+   18. 부드러운 페이드 효과
+   ================================================== */
+
+function ramp(
+    ms,
+    update,
+    valid = () => true
+) {
+
+    return new Promise(resolve => {
+
+        const start = performance.now();
+
+        function tick(now) {
+
+            if (!valid()) {
+
+                resolve(false);
+
+                return;
+            }
+
+            const t = Math.min(
+                1,
+                (now - start) / ms
+            );
+
+            update(t);
+
+            if (t < 1) {
+
+                requestAnimationFrame(tick);
+
+            } else {
+
+                resolve(true);
+            }
+        }
+
+        requestAnimationFrame(tick);
+    });
+}
+
+
+/* ==================================================
+   19. 배경 영상 무한 반복
+
+   기존 영상이 종료되기 전에
+   다음 영상을 재생하여 부드럽게 연결한다.
+   ================================================== */
+
+async function switchVideo() {
+
+    if (videoBusy || leaving) {
+        return;
+    }
+
+    videoBusy = true;
+
+    const old = videos[vi];
+
+    const next = videos[1 - vi];
+
+    try {
+
+        next.currentTime = 0;
+
+        await next.play();
+
+        next.style.zIndex = 1;
+        old.style.zIndex = 0;
+
+        next.classList.add('active');
+
+        await delay(fadeVideo * 1000);
+
+        old.classList.remove('active');
+
+        old.pause();
+
+        vi = 1 - vi;
+
+    } catch {
+
+        old.classList.add('active');
+
+        next.classList.remove('active');
+
+        next.pause();
+
+        old.currentTime = 0;
+
+        old.play().catch(() => {});
+
+    } finally {
+
+        videoBusy = false;
+    }
+}
+
+
+/* ==================================================
+   20. 배경 음악 무한 반복
+
+   두 음악의 음량을 교차하여
+   자연스러운 크로스페이드를 구현한다.
+   ================================================== */
+
+async function switchAudio() {
+
+    if (
+        audioBusy ||
+        !soundOn ||
+        leaving
+    ) {
+        return;
+    }
+
+    audioBusy = true;
+
+    const gen = audioGeneration;
+
+    const valid = () =>
+        gen === audioGeneration &&
+        soundOn &&
+        !leaving;
+
+    const old = audios[ai];
+
+    const next = audios[1 - ai];
+
+    try {
+
+        next.currentTime = 0;
+
+        next.volume = 0;
+
+        await next.play();
+
+        if (!valid()) {
+
+            next.pause();
+
+            return;
+        }
+
+        const initial = old.volume;
+
+        const completed = await ramp(
+
+            fadeAudio * 1000,
+
+            t => {
+
+                old.volume =
+                    initial * (1 - t);
+
+                next.volume =
+                    volume * t;
+            },
+
+            valid
+        );
+
+        if (completed) {
+
+            old.pause();
+
+            ai = 1 - ai;
+        }
+
+    } catch {
+
+        next.pause();
+
+        if (valid()) {
+
+            old.currentTime = 0;
+
+            old.volume = volume;
+
+            old.play().catch(() => {});
+        }
+
+    } finally {
+
+        audioBusy = false;
+    }
+}
+
+
+/* ==================================================
+   21. 배경 음악 시작 및 페이드인
+   ================================================== */
+
+async function startSound() {
+
+    if (soundOn || leaving) {
+        return;
+    }
+
+    const gen = ++audioGeneration;
+
+    const a = audios[ai];
+
+    a.volume = 0;
+
+    try {
+
+        await a.play();
+
+        if (
+            gen !== audioGeneration ||
+            leaving
+        ) {
+
+            a.pause();
+
+            return;
+        }
+
+        soundOn = true;
+
+        window.MemoryVolume?.setNeedsGesture(false);
+
+        ramp(
+
+            650,
+
+            t => a.volume = volume * t,
+
+            () =>
+                gen === audioGeneration &&
+                soundOn &&
+                !leaving
+        );
+
+    } catch {
+
+        window.MemoryVolume?.setNeedsGesture(true,startSound);
+    }
+}
+
+
+/* ==================================================
+   22. 음악 켜기 및 끄기
+   ================================================== */
+
+// 음소거는 공통 모듈에서 처리하므로 음악의 반복 재생과 페이드는 유지된다.
+
+
+/* ==================================================
+   23. 영상 및 음악 시작
+   ================================================== */
+
+videos[0].play().catch(() => {});
+
+requestAnimationFrame(
+    () => stage.classList.add('ready')
+);
+
+startSound();
+
+
+/* ==================================================
+   24. 반복 재생 시간 감시
+
+   페이지 이동과 관계없이
+   영상과 음악의 반복 재생을 관리한다.
+   ================================================== */
+
+function watchLoops() {
+
+    if (leaving) {
+        return;
+    }
+
+    const v = videos[vi];
+
+    const a = audios[ai];
+
+    if (
+        Number.isFinite(v.duration) &&
+        v.duration - v.currentTime <=
+        Math.min(
+            fadeVideo,
+            v.duration / 3
+        )
+    ) {
+
+        switchVideo();
+    }
+
+    if (
+        soundOn &&
+        Number.isFinite(a.duration) &&
+        a.duration - a.currentTime <=
+        Math.min(
+            fadeAudio,
+            a.duration / 3
+        )
+    ) {
+
+        switchAudio();
+    }
+
+    requestAnimationFrame(watchLoops);
+}
+
+requestAnimationFrame(watchLoops);
+
+
+/* 영상 종료 시 반복 재생 보조 기능 */
+
+videos.forEach((v, i) => {
+
+    v.addEventListener('ended', () => {
+
+        if (i === vi) {
+
+            switchVideo();
+        }
+    });
+});
+
+
+/* 음악 종료 시 반복 재생 보조 기능 */
+
+audios.forEach((a, i) => {
+
+    a.addEventListener('ended', () => {
+
+        if (i === ai) {
+
+            switchAudio();
+        }
+    });
+});
+
+
+/* ==================================================
+   25. LLMT 순간이동
+
+   영상과 음악을 부드럽게 페이드아웃한 후
+   LLMT 웨이팅 또는 모션 화면으로 복귀한다.
+   ================================================== */
+
+// 클릭은 웨이팅, 상위 LLMT의 노란 테이프 재진입 요청은 모션으로 복귀한다.
+// 기존 영상과 음악을 함께 페이드아웃한 후 상위 프로그램에 복귀를 알린다.
+async function returnToLLMT(destination = 'waiting') {
+    if (leaving) return;
+    leaving = true;
+    ++audioGeneration;
+    stage.classList.remove('ready');
+    const levels = audios.map(a => a.volume);
+    await ramp(650, t => audios.forEach((a, i) => {
+        a.volume = levels[i] * (1 - t);
+    }));
+    audios.forEach(a => { a.pause(); a.currentTime = 0; });
+    videos.forEach(v => v.pause());
+    if (inLLMT) {
+        window.parent.postMessage({type:'llmt-return', destination}, llmtOrigin);
+    } else {
+        // 학교 로컬 서버 기준. 별도 탭에서 열었을 때도 LLMT 대기로 이동한다.
+        location.href = `${llmtOrigin}/#waiting`;
+    }
+}
+
+document.querySelector('.home').addEventListener('click', e => {
+    e.preventDefault();
+    void returnToLLMT('waiting');
+});
+// 키보드 탐색 및 링크 열기에도 실제 복귀 주소를 제공한다.
+document.querySelector('.home').href = `${llmtOrigin}/#waiting`;
+document.querySelector('.memory-home').addEventListener('click', async e => {
+    e.preventDefault();
+    if (leaving) return;
+    leaving = true; ++audioGeneration;
+    stage.classList.remove('ready');
+    const levels = audios.map(a => a.volume);
+    await ramp(650, t => audios.forEach((a,i) => a.volume = levels[i] * (1-t)));
+    audios.forEach(a => a.pause()); videos.forEach(v => v.pause());
+    location.href = '/search' + (inLLMT ? '?llmt=1' : '');
+});
+
+
+
+/* ==================================================
+   26. 초기 실행 및 신규 기록 자동 갱신
+   ================================================== */
+
+// ==================================================
+// AI 아카이브 500페이지 고정 관리
+// ==================================================
+
+const MAX_PAGES = 500;
+
+let archivePage = 0;
+
+// 기존 데이터 조회 함수 보관
+const originalShowPage = showPage;
+const originalRefreshList = refreshList;
+
+
+// 페이지 번호를 항상 500페이지 기준으로 표시한다.
+
+updatePager = function () {
+
+    $('page').value = archivePage + 1;
+
+    $('page').max = MAX_PAGES;
+
+    $('page').style.width = '2.4em';
+
+    $('page').disabled = false;
+
+    $('total').textContent = '/500';
+
+    $('prev').disabled = archivePage === 0;
+
+    $('next').disabled =
+        archivePage >= MAX_PAGES - 1;
+    $('archivePrint').disabled = loading || $('capture').hidden || selectedId === null;
+};
+
+
+// 현재 페이지 번호를 가져온다.
+
+currentIndex = function () {
+
+    return archivePage;
+};
+
+
+// 기록이 없는 페이지도 자유롭게 이동한다.
+
+showPage = async function (index) {
+
+    if (index < 0 || index >= MAX_PAGES) {
+        return;
+    }
+
+    archivePage = index;
+
+    updatePager();
+
+    if (index < records.length) {
+
+        await originalShowPage(index);
+
+    } else {
+
+        // 이전 페이지의 조회 요청을 무효화한다.
+
+        ++requestNumber;
+
+        loading = false;
+
+        selectedId = null;
+        desiredId = null;
+
+        dataElements.forEach(
+            el => el.classList.remove('fade')
+        );
+
+        $('capture').hidden = true;
+
+        $('gpt').textContent = '';
+        $('gemini').textContent = '';
+        $('claude').textContent = '';
+
+        $('status').textContent = '';
+    }
+
+    updatePager();
+};
+
+
+// 새로운 기록이 들어와도 현재 페이지를 유지한다.
+
+refreshList = async function () {
+
+    if (refreshing) return;
+
+    refreshing = true;
+
+    try {
+
+        const data = await getJSON(API);
+
+        const previousId = selectedId;
+
+        records = data.records.slice(0, MAX_PAGES);
+
+        if (!loading) {
+
+            const index = records.findIndex(
+                record => record.id === previousId
+            );
+
+            if (index >= 0) {
+
+                archivePage = index;
+
+            } else if (archivePage < records.length) {
+
+                await showPage(archivePage);
+            }
+        }
+
+        updatePager();
+
+    } catch (error) {
+
+        console.error('AI 기록 조회 오류:', error);
+
+    } finally {
+
+        refreshing = false;
+    }
+};
+
+
+// 페이지 번호 직접 입력 기능을 500페이지로 확장한다.
+
+$('page').addEventListener(
+    'keydown',
+    event => {
+
+        if (event.key !== 'Enter') return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        const number = Number($('page').value);
+
+        if (
+            Number.isInteger(number) &&
+            number >= 1 &&
+            number <= MAX_PAGES
+        ) {
+
+            $('page').blur();
+
+            showPage(number - 1);
+
+        } else {
+
+            updatePager();
+        }
+
+    },
+    true
+);
+
+
+// 현재 페이지를 한 장의 고해상도 인쇄 이미지로 만든다. PDF, PNG, 인쇄 모두 동일한 디자인이다.
+const exportDialog = $('archiveExport');
+const exportCanvas = $('archiveExportCanvas');
+// 선택 창과 실제 출력물의 캔버스를 분리한다.
+const archiveOutputCanvas = document.createElement('canvas');
+archiveOutputCanvas.width=3508; archiveOutputCanvas.height=2480;
+let exportName = '', exportBusy = false, exportReady = false;
+const exportButtons = [...exportDialog.querySelectorAll('[data-export]')];
+// 세 버튼을 항상 표시하고, 각 버튼에서 바로 해당 출력 기능을 실행한다.
+function setArchiveExportEnabled(enabled) {
+    exportButtons.forEach(b=>b.disabled=!enabled);
+}
+exportButtons.forEach(b=>b.addEventListener('click',()=>runArchiveExport(b.dataset.export)));
+$('archiveExportClose').addEventListener('click',()=>{if(!exportBusy)exportDialog.close();});
+exportDialog.addEventListener('cancel',e=>{if(exportBusy)e.preventDefault();});
+// 글 전체를 줄바꿈하고 카드에 맞는 최대 글자 크기를 찾는다. 임의로 글을 삭제하지 않는다.
+function archiveLines(ctx,text,width) {
+    const lines=[];
+    for(const paragraph of String(text).replace(/\r/g,'').split('\n')) {
+        let line='';
+        for(const ch of paragraph) {
+            if(line && ctx.measureText(line+ch).width>width){lines.push(line);line=ch;}else line+=ch;
+        }
+        lines.push(line);
+    }
+    return lines;
+}
+function drawArchiveText(ctx,text,x,y,w,h) {
+    let size=70,lines,step;
+    for(;size>=1;size--){ctx.font=`${size}px "Malgun Gothic", "Noto Sans CJK KR", sans-serif`;lines=archiveLines(ctx,text,w);step=size*1.42;if(lines.length*step<=h)break;}
+    ctx.fillStyle='#40362f';ctx.textBaseline='top';
+    lines.forEach((line,i)=>ctx.fillText(line,x,y+i*step));
+    ctx.textBaseline='alphabetic';
+    return size;
+}
+function archiveRound(ctx,x,y,w,h,r,fill,stroke) {
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=4;ctx.stroke();}
+}
+// 기존 캔바 배경 영상에서 추출한 원본 손글씨 제목 (투명 PNG 내장)
+const archiveTitleArt = ["data:image/png;base64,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", "data:image/png;base64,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", "data:image/png;base64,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"];
+async function renderArchiveExport(snapshot) {
+    const c=exportCanvas,ctx=c.getContext('2d');
+    const img=new Image();img.src=snapshot.image;await img.decode();
+    await document.fonts.ready;
+    const titleArt = await Promise.all(archiveTitleArt.map(async src => {try {const image=new Image();image.src=src;await image.decode();return image;} catch(err) {console.warn('제목 이미지 로드 실패',err);return null;}}));
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);
+    const gradient=ctx.createLinearGradient(100,100,3400,2400);gradient.addColorStop(0,'#faf6f0');gradient.addColorStop(.6,'#f1e8de');gradient.addColorStop(1,'#faf7f2');
+    archiveRound(ctx,94,94,3320,2292,16,gradient,'#d9cbbd');
+    // 연한 종이와 눈빛 장식, 폴라로이드, AI별 파스텔 카드.
+    for(const [x,y,r] of [[245,300,35],[3200,330,45],[3100,2210,34],[1850,180,20],[210,2160,22]]){ctx.fillStyle='#ffffff99';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#79604b';ctx.font='italic 180px Georgia,serif';ctx.fillText('A Memory',200,335);
+    ctx.font='50px "Malgun Gothic",sans-serif';ctx.fillStyle='#806f60';ctx.fillText('한장의 추억 · 우리가 남긴 순간',210,435);
+    ctx.textAlign='right';ctx.font='120px Georgia,serif';ctx.fillStyle='#79604b';ctx.fillText('AI Archive',3280,320);
+    ctx.font='53px "Malgun Gothic",sans-serif';ctx.fillText(snapshot.page+' / '+MAX_PAGES,3280,435);ctx.textAlign='left';
+    ctx.strokeStyle='#cbb7a5';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(200,510);ctx.lineTo(3300,510);ctx.stroke();
+    archiveRound(ctx,225,610,1035,1510,26,'#e3d7cb');archiveRound(ctx,200,585,1035,1510,26,'#fffdf8','#d2c1af');
+    ctx.save();ctx.translate(720,590);ctx.rotate(-.085);ctx.fillStyle='#e2d1b9dd';ctx.fillRect(-190,-40,380,80);ctx.restore();
+    archiveRound(ctx,260,680,915,1165,12,'#f8f5f0','#eee5da');
+    const factor=Math.min(875/img.naturalWidth,1125/img.naturalHeight),iw=img.naturalWidth*factor,ih=img.naturalHeight*factor;
+    ctx.drawImage(img,260+(915-iw)/2,680+(1165-ih)/2,iw,ih);
+    ctx.textAlign='center';ctx.fillStyle='#8d735e';ctx.font='italic 82px Georgia,serif';ctx.fillText('Captured Memory',718,2010);ctx.textAlign='left';
+    let minSize=70;
+    const colors=[['#fffdf9','#b7c6b5'],['#faf9fc','#b9bfd5'],['#fff9f4','#d4b29e']];
+    snapshot.thoughts.forEach(([name,value],i)=>{
+        const y=585+i*520;archiveRound(ctx,1360,y,1940,480,30,colors[i][0],'#d9cabb');archiveRound(ctx,1360,y+24,22,432,11,colors[i][1]);
+        const art=titleArt[i];
+        if(art){const scale=Math.min(590/art.naturalWidth,115/art.naturalHeight);ctx.drawImage(art,1450,y+22,art.naturalWidth*scale,art.naturalHeight*scale);}
+        else {ctx.font='italic bold 95px Georgia,serif';ctx.fillStyle='#79604b';ctx.fillText(name,1450,y+120);}
+        minSize=Math.min(minSize,drawArchiveText(ctx,value,1450,y+152,1760,295));
+    });
+    ctx.strokeStyle='#d8c8b8';ctx.beginPath();ctx.moveTo(200,2190);ctx.lineTo(3300,2190);ctx.stroke();
+    ctx.fillStyle='#8a7463';ctx.font='55px "Malgun Gothic",sans-serif';ctx.fillText('한장의 추억 · LLMT',200,2290);ctx.textAlign='right';ctx.font='italic 58px Georgia,serif';ctx.fillText('One moment, three imaginations.',3300,2290);ctx.textAlign='left';
+    return minSize;
+}
+// 실제 출력은 기존 카드 디자인이 아니라 AI 아카이브의 원본 영상 배경과 데이터 배치를 사용한다.
+// PRINT 클릭 순간의 영상 프레임을 고정하고, 화면 조작 버튼은 합성하지 않는다.
+async function renderArchiveScreenOutput(snapshot) {
+    const c=archiveOutputCanvas, ctx=c.getContext('2d');
+    const videos=[$('videoA'),$('videoB')].filter(v=>v.readyState>=2 && v.videoWidth && v.videoHeight);
+    if(!videos.length) throw new Error('AI 아카이브 배경 영상이 아직 준비되지 않았습니다.');
+    const v=videos.sort((a,b)=>Number(getComputedStyle(b).opacity)-Number(getComputedStyle(a).opacity))[0];
+    // A4 안에 원본 영상 비율 그대로 배치하여 늘어나거나 잘리지 않게 한다.
+    const scale=Math.min(c.width/v.videoWidth,c.height/v.videoHeight);
+    const w=v.videoWidth*scale,h=v.videoHeight*scale,x=(c.width-w)/2,y=(c.height-h)/2;
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    ctx.drawImage(v,x,y,w,h);
+    const img=new Image();img.src=snapshot.image;await img.decode();await document.fonts.ready;
+    const ix=x+w*.052,iy=y+h*.19,iw=w*.24,ih=h*.49;
+    const ratio=Math.min(iw/img.naturalWidth,ih/img.naturalHeight);
+    const dw=img.naturalWidth*ratio,dh=img.naturalHeight*ratio;
+    ctx.drawImage(img,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh);
+    // 배경 영상에 이미 포함된 ChatGPT/Gemini/Claude 손글씨 제목은 그대로 사용한다.
+    // 화면의 CSS 좌표와 같은 위치에 실제 상상문을 넣고 긴 글은 영역에 맞게 축소한다.
+    const tops=[.18,.47,.77];
+    snapshot.thoughts.forEach(([,value],i)=>{
+        const tw=w*.53,th=h*(i===2?.19:.20);
+        let fs=Math.round(w*.0145),lines,step;
+        for(;fs>=1;fs--){ctx.font=`${fs}px "Malgun Gothic", "Noto Sans CJK KR", sans-serif`;lines=archiveLines(ctx,value,tw);step=fs*1.6;if(lines.length*step<=th)break;}
+        ctx.save();ctx.textBaseline='top';ctx.fillStyle='#222';ctx.shadowColor='#fff';ctx.shadowBlur=fs*.18;
+        lines.forEach((line,j)=>ctx.fillText(line,x+w*.415,y+h*tops[i]+j*step,tw));ctx.restore();
+    });
+}
+// 외부 CDN 없이 JPEG를 A4 한 장의 PDF에 포함한다. 글씨는 고해상도 이미지로 저장된다.
+function archivePdf(canvas) {
+    const raw=atob(canvas.toDataURL('image/jpeg',.96).split(',')[1]);
+    const jpg=Uint8Array.from(raw,c=>c.charCodeAt(0));const encoder=new TextEncoder();
+    const parts=[];let pos=0;const offsets=[0];
+    function add(v){const b=typeof v==='string'?encoder.encode(v):v;parts.push(b);pos+=b.length;}
+    function obj(n,body){offsets[n]=pos;add(n+' 0 obj\n');add(body);add('\nendobj\n');}
+    add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    offsets[4]=pos;add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');add(jpg);add('\nendstream\nendobj\n');
+    const commands='q 841.89 0 0 595.28 0 0 cm /Im0 Do Q\n';obj(5,'<< /Length '+encoder.encode(commands).length+' >>\nstream\n'+commands+'endstream');
+    const xref=pos;add('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+    return new Blob(parts,{type:'application/pdf'});
+}
+function archiveDownload(blob,extension) {
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=exportName+'.'+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+$('archivePrint').addEventListener('click',async()=>{
+    if(loading||$('capture').hidden||selectedId===null||leaving||exportDialog.open)return;
+    const snapshot={image:$('capture').src,page:archivePage+1,thoughts:[['ChatGPT',$('gpt').textContent],['Gemini',$('gemini').textContent],['Claude',$('claude').textContent]]};
+    exportName='A-Memory-AI-'+String(snapshot.page).padStart(3,'0');exportReady=false;setArchiveExportEnabled(false);
+    $('archiveExportStatus').textContent='미리보기를 만드는 중…';exportCanvas.getContext('2d').clearRect(0,0,exportCanvas.width,exportCanvas.height);exportDialog.showModal();
+    try{await renderArchiveScreenOutput(snapshot);const size=await renderArchiveExport(snapshot);$('archiveExportStatus').textContent=size<32?'글이 길어 인쇄 시 글씨가 작게 표시됩니다.':'기록 확인용 미리보기입니다. 실제 출력은 AI 아카이브 원본 화면 디자인을 사용합니다.';exportReady=true;setArchiveExportEnabled(true);}
+    catch(err){console.error(err);$('archiveExportStatus').textContent='미리보기를 만들지 못했습니다. 닫은 후 다시 시도해 주세요.';}
+});
+async function runArchiveExport(exportFormat) {
+    if(exportBusy||!exportReady)return;exportBusy=true;setArchiveExportEnabled(false);
+    try{
+        if(exportFormat==='pdf')archiveDownload(archivePdf(archiveOutputCanvas),'pdf');
+        else if(exportFormat==='png') {const blob=await new Promise(resolve=>archiveOutputCanvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 생성 실패');archiveDownload(blob,'png');}
+        else {const image=$('archivePrintOutput');image.src=archiveOutputCanvas.toDataURL('image/png');await image.decode();exportDialog.close();window.print();}
+        $('archiveExportStatus').textContent=exportFormat==='print'?'인쇄 창을 열었습니다.':'저장 요청을 완료했습니다.';
+    }catch(err){console.error(err);$('archiveExportStatus').textContent='출력에 실패했습니다. 다시 시도해 주세요.';}
+    finally{exportBusy=false;setArchiveExportEnabled(exportReady);}
+}
+
+// 초기 실행 및 5초마다 신규 기록 확인
+
+updatePager();
+
+refreshList();
+
+setInterval(refreshList, 5000);
+
+</script>
+
+</body>
+</html>

@@ -2,309 +2,973 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover">
+
     <title>한장의 추억</title>
-    <link rel="stylesheet" href="/static/css/fonts.css?v=20260913-2">
-    <link rel="stylesheet" href="/static/css/style.css?v=20261006-2">
+
+    <!-- 기존 글꼴 및 화면 디자인 -->
+    <link rel="stylesheet"
+          href="/static/css/fonts.css?v=20260913-2">
+
+    <link rel="stylesheet"
+          href="/static/css/style.css?v=20261208-1">
+
+    <!-- 2026년 12월 8일 두 번째 디자인 업데이트 -->
+    <link rel="stylesheet"
+          href="/static/css/memory-tools.css?v=20261209-3">
+
+    <link rel="stylesheet" href="/static/css/volume-control.css?v=20261210-2">
+    <script src="/static/js/volume-control.js?v=20261210-2"></script>
 </head>
+
 <body>
-    <main class="viewport" id="app">
-        <section
-            class="stage main-screen"
-            id="mainScreen"
-            aria-label="메인 화면">
-            <img
-                class="ambient-media"
-                src="/static/assets/images/main.png?v=20260913-2"
-                alt=""
-                aria-hidden="true">
- <img
-    class="screen-media"
-    src="/static/assets/images/main.png?v=20260913-2"
-    decoding="sync"
-    fetchpriority="high"
-    alt="한장의 추억 메인 화면">
-<button
-    id="easterEggTrigger"
-    class="easteregg-trigger"
-    type="button"
-    aria-label="이스터에그 이야기 열기">
-</button>
-              
-            <input
-                class="name-input"
-                id="nameInput"
-                type="text"
-                placeholder="이름을 입력하세요"
-                autocomplete="off"
-                maxlength="100"
-                aria-describedby="searchMessage">
-            <button
-                class="search-button"
+
+<main class="viewport" id="app">
+
+    <!-- ==========================================
+         1. 기존 PC 메인 화면
+         ========================================== -->
+
+    <section class="stage main-screen"
+             id="mainScreen"
+             aria-label="메인 화면">
+
+        <img class="ambient-media"
+             src="/static/assets/images/main.png?v=20260913-2"
+             alt=""
+             aria-hidden="true">
+
+        <img class="screen-media"
+             src="/static/assets/images/main.png?v=20260913-2"
+             decoding="sync"
+             fetchpriority="high"
+             alt="한장의 추억 메인 화면">
+
+
+        <!-- 관리자 전용 Excel 꽃 버튼 -->
+        <!-- 마우스를 올렸을 때만 꽃이 나타난다. -->
+
+        <button id="excelFlowerButton"
+                class="excel-flower-button"
+                type="button"
+                aria-label="관리자 전체 기록 다운로드"
+                hidden>
+
+            <svg viewBox="0 0 70 75"
+                 aria-hidden="true">
+
+                <!-- 꽃줄기 -->
+
+                <g fill="none"
+                   stroke="#87aa8b"
+                   stroke-width="1.6"
+                   stroke-linecap="round">
+
+                    <path d="M35 67Q20 43 23 22
+                             M35 67Q50 41 49 15
+                             M35 67Q57 54 59 35"/>
+
+                    <path d="M28 48Q12 35 14 48Q20 54 28 48
+                             M43 43Q60 31 57 43Q51 49 43 43"/>
+
+                </g>
+
+                <!-- 첫 번째 꽃 -->
+
+                <g transform="translate(23 20)"
+                   fill="#e9c7d1">
+
+                    <ellipse cy="-5" rx="3.8" ry="5.5"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(72)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(144)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(216)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(288)"/>
+
+                    <circle r="2.8" fill="#e0c58d"/>
+
+                </g>
+
+                <!-- 두 번째 꽃 -->
+
+                <g transform="translate(49 14)"
+                   fill="#e9c7d1">
+
+                    <ellipse cy="-5" rx="3.8" ry="5.5"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(72)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(144)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(216)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(288)"/>
+
+                    <circle r="2.8" fill="#e0c58d"/>
+
+                </g>
+
+                <!-- 세 번째 꽃 -->
+
+                <g transform="translate(59 33)"
+                   fill="#e9c7d1">
+
+                    <ellipse cy="-5" rx="3.8" ry="5.5"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(72)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(144)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(216)"/>
+                    <ellipse cy="-5" rx="3.8" ry="5.5"
+                             transform="rotate(288)"/>
+
+                    <circle r="2.8" fill="#e0c58d"/>
+
+                </g>
+
+            </svg>
+
+        </button>
+
+
+        <!-- 기존 이스터에그 -->
+
+        <button id="easterEggTrigger"
+                class="easteregg-trigger"
+                type="button"
+                aria-label="이스터에그 이야기 열기">
+        </button>
+
+
+        <!-- 기존 이름 검색 -->
+
+        <input class="name-input"
+               id="nameInput"
+               type="text"
+               placeholder="이름을 입력하세요"
+               autocomplete="off"
+               maxlength="100"
+               aria-describedby="searchMessage">
+
+        <button class="search-button"
                 id="searchButton"
                 type="button"
-                aria-label="입력한 이름으로 추억 검색"></button>
-            <p
-                class="search-message"
-                id="searchMessage"
-                role="status"
-                aria-live="polite"></p>
-            <button
-                class="login-button"
+                aria-label="입력한 이름으로 추억 검색">
+        </button>
+
+
+        <!-- AI 아카이브 -->
+
+        <a class="ai-archive-link"
+           href="/ai-archive"
+           aria-label="LLMT AI 추억 아카이브 열기">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 aria-hidden="true">
+
+                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"/>
+
+            </svg>
+
+            AI
+
+        </a>
+
+        <p class="search-message"
+           id="searchMessage"
+           role="status"
+           aria-live="polite">
+        </p>
+
+        <button class="login-button"
                 id="loginButton"
                 type="button"
-                aria-label="로그인 화면 열기"></button>
-        </section>
-        <!-- 모바일 전용 메인 화면 -->
-        <section
-            class="mobile-main-screen"
-            id="mobileMainScreen"
-            aria-label="모바일 메인 화면">
+                aria-label="로그인 화면 열기">
+        </button>
 
-            <img
-                class="mobile-main-image"
-                src="/static/assets/images/mobile-main.webp?v=20261001-1"
-                alt="한장의 추억 모바일 메인 화면">
+    </section>
 
-            <!-- 모바일 이스터에그 클릭 영역 -->
-            <button
-                id="mobileEasterEggTrigger"
+
+    <!-- ==========================================
+         2. 기존 모바일 메인 화면
+         ========================================== -->
+
+    <section class="mobile-main-screen"
+             id="mobileMainScreen"
+             aria-label="모바일 메인 화면">
+
+        <img class="mobile-main-image"
+             src="/static/assets/images/mobile-main.webp?v=20261001-1"
+             alt="한장의 추억 모바일 메인 화면">
+
+        <button id="mobileEasterEggTrigger"
                 class="mobile-easteregg-trigger"
                 type="button"
                 aria-label="이스터에그 이야기 열기">
-            </button>
+        </button>
 
-            <!-- 모바일 이름 검색 -->
-            <input
-                class="mobile-name-input"
-                id="mobileNameInput"
-                type="text"
-                placeholder="이름을 입력하세요"
-                autocomplete="off"
-                maxlength="100">
+        <input class="mobile-name-input"
+               id="mobileNameInput"
+               type="text"
+               placeholder="이름을 입력하세요"
+               autocomplete="off"
+               maxlength="100">
 
-            <button
-                class="mobile-search-button"
+        <button class="mobile-search-button"
                 id="mobileSearchButton"
                 type="button"
                 aria-label="입력한 이름으로 추억 검색">
+        </button>
+
+        <a class="ai-archive-link"
+           href="/ai-archive"
+           aria-label="LLMT AI 추억 아카이브 열기">
+
+            AI
+
+        </a>
+
+        <div class="mobile-quote">
+
+            <p id="mobileQuoteContext"
+               class="mobile-quote-context"></p>
+
+            <p id="mobileQuoteText"
+               class="mobile-quote-text"></p>
+
+            <p id="mobileQuoteAuthor"
+               class="mobile-quote-author"></p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==========================================
+         3. 기존 로그인 화면
+         ========================================== -->
+
+    <section class="stage login-view"
+             id="loginView"
+             aria-label="로그인 화면"
+             hidden>
+
+        <img class="ambient-media"
+             src="/static/assets/images/login.png?v=20260913-2"
+             alt=""
+             aria-hidden="true">
+
+        <img class="screen-media"
+             src="/static/assets/images/login.png?v=20260913-2"
+             decoding="sync"
+             fetchpriority="high"
+             alt="로그인 화면">
+
+        <form class="login-form" id="loginForm">
+
+            <h1 class="sr-only" id="authFormTitle">
+                로그인
+            </h1>
+
+            <input class="login-id"
+                   id="loginId"
+                   type="text"
+                   placeholder="아이디"
+                   autocomplete="username"
+                   maxlength="50"
+                   required>
+
+            <input class="login-password"
+                   id="loginPassword"
+                   type="password"
+                   placeholder="비밀번호"
+                   autocomplete="current-password"
+                   maxlength="128"
+                   required>
+
+            <input class="login-nickname"
+                   id="registerNickname"
+                   type="text"
+                   placeholder="닉네임"
+                   autocomplete="nickname"
+                   maxlength="50"
+                   hidden>
+
+            <button class="login-submit"
+                    id="loginSubmit"
+                    type="submit">
+
+                로그인 →
+
             </button>
 
-            <!-- 아래 30% 랜덤 문구 -->
-            <div class="mobile-quote">
-                <p id="mobileQuoteContext" class="mobile-quote-context"></p>
-                <p id="mobileQuoteText" class="mobile-quote-text"></p>
-                <p id="mobileQuoteAuthor" class="mobile-quote-author"></p>
-            </div>
-        </section>
-        <section
-            class="stage login-view"
-            id="loginView"
-            aria-label="로그인 화면"
-            hidden>
-            <img
-                class="ambient-media"
-                src="/static/assets/images/login.png?v=20260913-2"
-                alt=""
-                aria-hidden="true">
-            <img
-                class="screen-media"
-                src="/static/assets/images/login.png?v=20260913-2"
-                decoding="sync"
-                fetchpriority="high"
-                alt="로그인 화면">
-
-            <form class="login-form" id="loginForm">
-                <h1 class="sr-only" id="authFormTitle">로그인</h1>
-                <input
-                    class="login-id"
-                    id="loginId"
-                    type="text"
-                    placeholder="아이디"
-                    autocomplete="username"
-                    maxlength="50"
-                    required>
-                <input
-                    class="login-password"
-                    id="loginPassword"
-                    type="password"
-                    placeholder="비밀번호"
-                    autocomplete="current-password"
-                    maxlength="128"
-                    required>
-                <input
-                    class="login-nickname"
-                    id="registerNickname"
-                    type="text"
-                    placeholder="닉네임"
-                    autocomplete="nickname"
-                    maxlength="50"
-                    hidden>
-                <button
-                    class="login-submit"
-                    id="loginSubmit"
-                    type="submit">로그인 →</button>
-                <button
-                    class="auth-mode-button"
+            <button class="auth-mode-button"
                     id="authModeButton"
-                    type="button">처음이신가요? 회원가입</button>
-                <button
-                    class="logout-button"
+                    type="button">
+
+                처음이신가요? 회원가입
+
+            </button>
+
+            <button class="logout-button"
                     id="logoutButton"
                     type="button"
-                    hidden>로그아웃</button>
-                <p
-                    class="login-message"
-                    id="loginMessage"
-                    role="status"
-                    aria-live="polite"></p>
-            </form>
+                    hidden>
 
-            <button
-                class="back-button"
+                로그아웃
+
+            </button>
+
+            <p class="login-message"
+               id="loginMessage"
+               role="status"
+               aria-live="polite">
+            </p>
+
+        </form>
+
+        <button class="back-button"
                 id="loginBack"
                 type="button"
-                aria-label="메인 화면으로 돌아가기">‹</button>
-        </section>
+                aria-label="메인 화면으로 돌아가기">
 
-        <section
-            class="stage memory-view"
-            id="memoryView"
-            aria-label="추억 화면"
-            hidden>
-            <img
-                class="ambient-media"
-                src="/static/assets/images/memory-poster.jpg?v=20260913-2"
-                alt=""
-                aria-hidden="true">
-            <video
-                class="screen-media"
-                id="memoryVideo"
-                src="/static/assets/videos/memory.mp4?v=20260913-2"
-                poster="/static/assets/images/memory-poster.jpg?v=20260913-2"
-                muted
-                loop
-                playsinline
-                preload="metadata"></video>
+            ‹
 
-            <div class="memory-notes" id="memoryNotes">
-                <article class="memory-text note1"><div class="memory-body"></div></article>
-                <article class="memory-text note2"><div class="memory-body"></div></article>
-                <article class="memory-text note3"><div class="memory-body"></div></article>
-                <article class="memory-text note4"><div class="memory-body"></div></article>
-                <article class="memory-text note5"><div class="memory-body"></div></article>
-                <article class="memory-text note6"><div class="memory-body"></div></article>
-                <article class="memory-text note7"><div class="memory-body"></div></article>
-                <article class="memory-text note8"><div class="memory-body"></div></article>
-            </div>
+        </button>
 
-            <nav class="page-nav" aria-label="추억 페이지 이동">
-                <button id="prevPage" type="button" aria-label="이전 페이지">‹</button>
-                <span id="pageIndicator" aria-live="polite">1 / 10</span>
-                <button id="nextPage" type="button" aria-label="다음 페이지">›</button>
-            </nav>
-        </section>
-        <!-- 모바일 전용 메모리 화면 -->
-<div
-    id="mobileMemoryView"
-    class="mobile-memory-view"
-    aria-hidden="true"
->
-    <video
-        id="mobileMemoryVideo"
-        class="mobile-memory-video"
-        
-        muted
-        loop
-        playsinline
-       preload="auto"
-       >
-        <source
-            src="/static/assets/videos/memory-m.mp4?v=20261003-2"
-            type="video/mp4"
-        >
-    </video>
+    </section>
 
-<!-- 여기 넣기 -->
-<div class="mobile-memory-notes" id="mobileMemoryNotes">
-    <article class="mobile-memory-note m-note1">
-        <div class="mobile-memory-body"></div>
-    </article>
 
-    <article class="mobile-memory-note m-note2">
-        <div class="mobile-memory-body"></div>
-    </article>
+    <!-- ==========================================
+         4. 기존 PC 메모리 화면
+         영상과 메모지 위치는 변경하지 않는다.
+         ========================================== -->
 
-    <article class="mobile-memory-note m-note3">
-        <div class="mobile-memory-body"></div>
-    </article>
+    <section class="stage memory-view"
+             id="memoryView"
+             aria-label="추억 화면"
+             hidden>
 
-    <article class="mobile-memory-note m-note4">
-        <div class="mobile-memory-body"></div>
-    </article>
+        <img class="ambient-media"
+             src="/static/assets/images/memory-poster.jpg?v=20260913-2"
+             alt=""
+             aria-hidden="true">
 
-    <article class="mobile-memory-note m-note5">
-        <div class="mobile-memory-body"></div>
-    </article>
+        <video class="screen-media"
+               id="memoryVideo"
+               src="/static/assets/videos/memory.mp4?v=20260913-2"
+               poster="/static/assets/images/memory-poster.jpg?v=20260913-2"
+               muted
+               loop
+               playsinline
+               preload="metadata">
+        </video>
 
-    <article class="mobile-memory-note m-note6">
-        <div class="mobile-memory-body"></div>
-    </article>
 
-    <article class="mobile-memory-note m-note7">
-        <div class="mobile-memory-body"></div>
-    </article>
+        <!-- 기존 메모지 8개 -->
 
-    <article class="mobile-memory-note m-note8">
-        <div class="mobile-memory-body"></div>
-    </article>
-</div>
-<!-- 여기까지 -->
+        <div class="memory-notes" id="memoryNotes">
 
-</div>
+            <article class="memory-text note1">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note2">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note3">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note4">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note5">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note6">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note7">
+                <div class="memory-body"></div>
+            </article>
+
+            <article class="memory-text note8">
+                <div class="memory-body"></div>
+            </article>
+
+        </div>
+
+
+        <!-- 페이지 이동 및 폴라로이드 다운로드 버튼 -->
+
+        <nav class="page-nav"
+             aria-label="추억 페이지 이동">
+
+            <button id="prevPage"
+                    type="button"
+                    aria-label="이전 페이지">
+
+                ‹
+
+            </button>
+
+            <span id="pageIndicator"
+                  aria-live="polite">
+
+                1 / 200
+
+            </span>
+
+            <button id="nextPage"
+                    type="button"
+                    aria-label="다음 페이지">
+
+                ›
+
+            </button>
+
+
+            <!-- 선택한 7번 폴라로이드 아이콘 -->
+
+            <button id="memoryDownloadButton"
+                    class="memory-download-button"
+                    type="button"
+                    aria-label="추억 저장 및 인쇄">
+
+                <svg viewBox="0 0 64 64"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                    <g transform="rotate(-8 32 32)">
+
+                        <rect x="10" y="5"
+                              width="44" height="54"
+                              rx="2"/>
+
+                        <rect x="15" y="10"
+                              width="34" height="33"/>
+
+                        <path d="m15 35 10-11 9 10 8-8 7 7"/>
+
+                    </g>
+
+                </svg>
+
+            </button>
+
+        </nav>
+
+    </section>
+
+
+    <!-- ==========================================
+         5. 기존 모바일 메모리 화면
+         ========================================== -->
+
+    <div id="mobileMemoryView"
+         class="mobile-memory-view"
+         aria-hidden="true">
+
+        <video id="mobileMemoryVideo"
+               class="mobile-memory-video"
+               muted
+               loop
+               playsinline
+               preload="auto">
+
+            <source
+                src="/static/assets/videos/memory-m.mp4?v=20261003-2"
+                type="video/mp4">
+
+        </video>
+
+        <div class="mobile-memory-notes"
+             id="mobileMemoryNotes">
+
+            <article class="mobile-memory-note m-note1">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note2">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note3">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note4">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note5">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note6">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note7">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+            <article class="mobile-memory-note m-note8">
+                <div class="mobile-memory-body"></div>
+            </article>
+
+        </div>
+
+        <button id="mobileMemoryDownloadButton"
+                class="mobile-memory-download"
+                type="button"
+                aria-label="추억 저장 및 인쇄">
+
+            <svg viewBox="0 0 64 64"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2.5"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+                <g transform="rotate(-8 32 32)">
+
+                    <rect x="10" y="5"
+                          width="44" height="54"
+                          rx="2"/>
+
+                    <rect x="15" y="10"
+                          width="34" height="33"/>
+
+                    <path d="m15 35 10-11 9 10 8-8 7 7"/>
+
+                </g>
+
+            </svg>
+
+        </button>
+
+    </div>
+
 </main>
 
-<div id="mobileEasterEggViewer" class="mobile-easteregg-viewer" aria-hidden="true">
-    <img
-        id="mobileEasterEggImage"
-        class="mobile-easteregg-image"
-        src=""
-        alt="모바일 이스터에그 이야기">
 
-    <button
-        id="mobileEasterEggNext"
-        class="mobile-easteregg-next"
-        type="button"
-        disabled
-        aria-label="다음">
-        →
-    </button>
-</div>
-<div id="easterEggViewer" class="easteregg-viewer" aria-hidden="true">
-    <img
-        id="easterEggImage"
-        class="easteregg-image"
-        src=""
-        alt="이스터에그 이야기">
+<!-- ==========================================
+     6. 인쇄 및 다운로드 선택창
+     밝은 갈색과 베이지 디자인
+     ========================================== -->
 
-    <button
-        id="easterEggNext"
-        class="easteregg-next"
-        type="button"
-        disabled
-        aria-label="다음">
-        →
+<dialog id="memoryExportDialog"
+        class="memory-export-dialog"
+        aria-labelledby="memoryExportTitle">
+
+    <div class="export-header">
+
+        <h2 id="memoryExportTitle">
+
+            추억을 간직하세요
+
+        </h2>
+
+        <button id="exportCloseButton"
+                class="export-close"
+                type="button"
+                aria-label="닫기">
+
+            ×
+
+        </button>
+
+    </div>
+
+    <p class="export-description">
+
+        소중한 추억을 원하는 모습으로 간직하세요.
+
+    </p>
+
+
+    <!-- 출력 디자인 선택 -->
+
+    <section class="export-section"
+             id="exportDesignSection">
+
+        <h3 class="export-section-title">
+
+            01. 디자인 선택
+
+        </h3>
+
+        <div class="export-design-grid">
+
+
+            <!-- 기존 준비된 세로형 이미지 -->
+
+            <button class="export-design-card selected"
+                    data-design="portrait-four"
+                    type="button"
+                    aria-pressed="true">
+
+                <img class="export-preview"
+                     id="previewPortraitFour"
+                     src="/static/assets/print/memory_print.png?v=20261208-1"
+                     alt="A4 세로형 메모 4개">
+
+                <span class="export-design-name">
+
+                    세로형
+
+                </span>
+
+                <span class="export-design-detail">
+
+                    A4 · 메모 4개
+
+                </span>
+
+            </button>
+
+
+            <!-- 기존 메모리 가로 화면 -->
+
+            <button class="export-design-card"
+                    data-design="landscape-eight"
+                    type="button"
+                    aria-pressed="false">
+
+                <img class="export-preview"
+                     id="previewLandscapeEight"
+                     src="/static/assets/images/memory-poster.jpg?v=20260913-2"
+                     alt="기존 가로형 메모 8개">
+
+                <span class="export-design-name">
+
+                    가로형
+
+                </span>
+
+                <span class="export-design-detail">
+
+                    A4 · 메모 8개
+
+                </span>
+
+            </button>
+
+
+            <!-- 세로 모아보기 -->
+
+            <button class="export-design-card"
+                    data-design="portrait-eight"
+                    type="button"
+                    aria-pressed="false">
+
+                <canvas class="export-preview"
+                        id="previewPortraitEight"
+                        width="248"
+                        height="350"
+                        aria-label="A4 세로형 메모 8개">
+                </canvas>
+
+                <span class="export-design-name">
+
+                    세로 모아보기
+
+                </span>
+
+                <span class="export-design-detail">
+
+                    A4 · 메모 8개
+
+                </span>
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- 저장 형식 -->
+
+    <section class="export-section">
+
+        <h3 class="export-section-title">
+
+            02. 저장 형식
+
+        </h3>
+
+        <div class="export-format-grid">
+
+            <!-- PDF -->
+
+            <button class="export-format-button selected"
+                    data-format="pdf"
+                    type="button"
+                    aria-pressed="true">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+
+                    <path d="M5 2h9l5 5v15H5Z"/>
+                    <path d="M14 2v6h5"/>
+                    <path d="M8 15h8"/>
+                    <path d="M8 18h8"/>
+
+                </svg>
+
+                PDF
+
+            </button>
+
+
+            <!-- PNG -->
+
+            <button class="export-format-button"
+                    data-format="png"
+                    type="button"
+                    aria-pressed="false">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+
+                    <rect x="3" y="3"
+                          width="18" height="18"
+                          rx="2"/>
+
+                    <circle cx="8" cy="8" r="2"/>
+
+                    <path d="m3 18 6-6 4 4 4-5 4 7"/>
+
+                </svg>
+
+                PNG
+
+            </button>
+
+
+            <!-- 프린터 인쇄 -->
+
+            <button class="export-format-button"
+                    data-format="print"
+                    type="button"
+                    aria-pressed="false">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     aria-hidden="true">
+
+                    <path d="M6 8V2h12v6"/>
+
+                    <rect x="3" y="8"
+                          width="18" height="10"
+                          rx="2"/>
+
+                    <path d="M6 14h12v8H6Z"/>
+
+                </svg>
+
+                인쇄
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- 출력 범위 선택 -->
+
+    <section class="export-section"
+             id="exportRangeSection">
+
+        <h3 class="export-section-title">
+
+            03. 저장 범위
+
+        </h3>
+
+        <div class="export-range-options">
+
+            <label>
+
+                <input type="radio"
+                       name="exportRange"
+                       value="current"
+                       checked>
+
+                현재 보고 있는 페이지
+
+            </label>
+
+            <label>
+
+                <input type="radio"
+                       name="exportRange"
+                       value="range">
+
+                페이지 범위 지정
+
+            </label>
+
+            <label>
+
+                <input type="radio"
+                       name="exportRange"
+                       value="all">
+
+                검색한 사람의 전체 추억
+
+            </label>
+
+        </div>
+
+        <div id="exportRangeInputs"
+             class="export-range-inputs"
+             hidden>
+
+            <input id="exportStartPage"
+                   type="number"
+                   min="1"
+                   max="200"
+                   value="1"
+                   aria-label="시작 페이지">
+
+            <span>~</span>
+
+            <input id="exportEndPage"
+                   type="number"
+                   min="1"
+                   max="200"
+                   value="1"
+                   aria-label="마지막 페이지">
+
+            <span>페이지</span>
+
+        </div>
+
+    </section>
+
+
+    <!-- 출력 실행 버튼 -->
+
+    <button id="exportSubmitButton"
+            class="export-submit"
+            type="button">
+
+        추억 저장하기
+
     </button>
+
+    <p id="exportStatus"
+       class="export-status"
+       role="status"
+       aria-live="polite">
+
+    </p>
+
+</dialog>
+
+
+<!-- ==========================================
+     7. 기존 모바일 이스터에그
+     ========================================== -->
+
+<div id="mobileEasterEggViewer"
+     class="mobile-easteregg-viewer"
+     aria-hidden="true">
+
+    <img id="mobileEasterEggImage"
+         class="mobile-easteregg-image"
+         src=""
+         alt="모바일 이스터에그 이야기">
+
+    <button id="mobileEasterEggNext"
+            class="mobile-easteregg-next"
+            type="button"
+            disabled
+            aria-label="다음">
+
+        →
+
+    </button>
+
 </div>
- <audio
-    id="easterEggMusic"
-    src="/static/audio/where-dreams-dwell-easteregg.mp3"
-    preload="auto"
-    loop>
+
+
+<!-- ==========================================
+     8. 기존 PC 이스터에그
+     ========================================== -->
+
+<div id="easterEggViewer"
+     class="easteregg-viewer"
+     aria-hidden="true">
+
+    <img id="easterEggImage"
+         class="easteregg-image"
+         src=""
+         alt="이스터에그 이야기">
+
+    <button id="easterEggNext"
+            class="easteregg-next"
+            type="button"
+            disabled
+            aria-label="다음">
+
+        →
+
+    </button>
+
+</div>
+
+
+<!-- 기존 이스터에그 음악 -->
+
+<audio id="easterEggMusic"
+       src="/static/audio/where-dreams-dwell-easteregg.mp3"
+       preload="auto"
+       loop>
 </audio>
-    <script src="/static/js/mobile-quotes.js?v=20260927-1"></script>
-    <script type="module" src="/static/js/main.js?v=20261006-1"></script>
+
+
+<!-- ==========================================
+     9. JavaScript 연결 및 캐시 갱신
+     ========================================== -->
+
+<script
+    src="/static/js/mobile-quotes.js?v=20260927-1">
+</script>
+
+<script
+    type="module"
+    src="/static/js/main.js?v=20261210-2">
+</script>
+
 </body>
 </html>

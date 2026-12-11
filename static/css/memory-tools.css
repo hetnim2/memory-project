@@ -1,0 +1,567 @@
+/* ==================================================
+   한장의 추억 - 다운로드 및 출력 전용 디자인
+   업데이트: 2026년 12월 8일 / 버전 2
+
+   기존 메인 화면, 메모지, 배경 영상은 변경하지 않는다.
+   ================================================== */
+
+
+/* 1. AI 아카이브 접속 버튼 */
+
+/* AI 아카이브 연결 영역 */
+.ai-archive-link {
+    position: absolute;
+    left: 44%;
+    top: 72%;
+    width: 12%;
+    height: 11%;
+
+    display: block;
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    /* 기존 AI 문구를 보이지 않게 처리 */
+    font-size: 0;
+    color: transparent;
+    opacity: 0;
+
+    cursor: pointer;
+    z-index: 60;
+}
+
+.ai-archive-link:hover {
+    opacity: 0.75;
+    transform: translateY(-2px);
+}
+
+.ai-archive-link svg {
+    width: 1.15em;
+    height: 1.15em;
+}
+
+
+/* ==================================================
+   2. 숨겨진 Excel 꽃 버튼
+
+   평소에는 완전히 투명하다.
+   마우스를 가져가면 꽃 모양만 나타난다.
+   ================================================== */
+
+.excel-flower-button {
+    position: absolute;
+    left: 0;
+    top: 0;
+
+    width: clamp(45px, 4.5cqw, 85px);
+    height: clamp(45px, 4.5cqw, 85px);
+
+    display: grid;
+    place-items: center;
+
+    padding: 8px;
+    border: none;
+    background: transparent;
+
+    opacity: 0;
+    cursor: pointer;
+
+    z-index: 100;
+
+    transition: opacity 0.65s ease;
+}
+
+.excel-flower-button:hover,
+.excel-flower-button:focus-visible {
+    opacity: 1;
+}
+
+.excel-flower-button svg {
+    width: 100%;
+    height: 100%;
+
+    transition: transform 0.35s ease;
+}
+
+.excel-flower-button:hover svg {
+    transform: rotate(-5deg) scale(1.05);
+}
+
+
+/* ==================================================
+   3. 기존 페이지 넘김 버튼 크기 10% 축소
+
+   기존 위치와 디자인을 최대한 유지한다.
+   ================================================== */
+
+#memoryView .page-nav {
+    transform: scale(0.9);
+    transform-origin: right center;
+
+    gap: 0.5cqw;
+}
+
+
+/* ==================================================
+   4. 폴라로이드 인쇄 및 다운로드 아이콘
+
+   페이지 넘김 버튼 오른쪽에 함께 배치한다.
+   ================================================== */
+
+#memoryView .page-nav .memory-download-button {
+    position: relative;
+
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+
+    width: clamp(22px, 2.5cqw, 48px);
+    height: auto;
+    aspect-ratio: 1;
+
+    display: grid;
+    place-items: center;
+
+    margin-left: 0.25cqw;
+    padding: 2px;
+
+    border: none;
+    border-radius: 3px;
+
+    background: transparent;
+    color: #fff8e8;
+
+    cursor: pointer;
+
+    transition: transform 0.3s ease,
+                opacity 0.3s ease;
+}
+
+#memoryView .page-nav .memory-download-button svg {
+    width: 90%;
+    height: 90%;
+
+    filter: drop-shadow(
+        0 1px 2px rgba(0, 0, 0, 0.3)
+    );
+}
+
+#memoryView .page-nav .memory-download-button:hover {
+    transform: rotate(-6deg) scale(1.08);
+    opacity: 0.8;
+}
+
+
+/* ==================================================
+   5. 다운로드 선택창
+
+   밝은 갈색, 베이지, 따뜻한 종이 색상 사용.
+   기존 메모리 화면 배경은 변경하지 않는다.
+   ================================================== */
+
+.memory-export-dialog {
+    position: fixed;
+
+    width: min(780px, 94vw);
+    max-height: 90dvh;
+
+    margin: auto;
+    padding: 26px;
+
+    overflow: auto;
+
+    border: 1px solid #cbb79d;
+    border-radius: 18px;
+
+    background: linear-gradient(
+        145deg,
+        #f8f2e8,
+        #eee0cd
+    );
+
+    color: #594331;
+
+    font-family: 'Malgun Gothic', sans-serif;
+
+    box-shadow:
+        0 20px 80px rgba(45, 30, 15, 0.3);
+
+    z-index: 100000;
+}
+
+.memory-export-dialog[open] {
+    animation: exportFadeIn 0.35s ease both;
+}
+
+.memory-export-dialog::backdrop {
+    background: rgba(48, 32, 20, 0.48);
+    backdrop-filter: blur(5px);
+}
+
+@keyframes exportFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* 6. 선택창 제목 */
+
+.export-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.export-header h2 {
+    margin: 0;
+    color: #654b35;
+    font-family: 'Gaegu', cursive;
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.export-description {
+    margin: 8px 0 20px;
+    color: #8c765e;
+    font-size: 13px;
+}
+
+.export-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #80664d;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.export-close:hover {
+    background: #e7d8c3;
+}
+
+
+/* 7. 출력 디자인 선택 */
+
+.export-section {
+    margin: 20px 0;
+}
+
+.export-section-title {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #76583c;
+}
+
+.export-design-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.export-design-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px;
+
+    border: 1px solid #d6c4ad;
+    border-radius: 12px;
+
+    background: #fffaf2;
+    color: #654b35;
+
+    cursor: pointer;
+
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                transform 0.2s ease;
+}
+
+.export-design-card:hover {
+    transform: translateY(-3px);
+}
+
+.export-design-card.selected {
+    border-color: #ae8960;
+
+    background: #f2e4d1;
+
+    box-shadow:
+        inset 0 0 0 1px #ae8960;
+}
+
+.export-preview {
+    width: 100%;
+    height: 180px;
+
+    object-fit: contain;
+
+    border-radius: 4px;
+    background: #e9ddcb;
+}
+
+.export-design-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.export-design-detail {
+    font-size: 11px;
+    color: #937d64;
+}
+
+
+/* 8. PDF, PNG, 인쇄 버튼 */
+
+.export-format-grid {
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 10px;
+}
+
+.export-format-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    padding: 13px 5px;
+
+    border: 1px solid #d6c4ad;
+    border-radius: 10px;
+
+    background: #fffaf2;
+    color: #654b35;
+
+    font-size: 12px;
+    cursor: pointer;
+
+    transition: background 0.2s ease,
+                border-color 0.2s ease;
+}
+
+.export-format-button svg {
+    width: 26px;
+    height: 26px;
+}
+
+.export-format-button:hover {
+    background: #eee0cc;
+}
+
+.export-format-button.selected {
+    border-color: #ae8960;
+    background: #e6d2b8;
+}
+
+
+/* 기존 선택창 안의 Excel 버튼은 사용하지 않는다. */
+
+#adminExcelButton {
+    display: none !important;
+}
+
+
+/* 9. 출력 범위 */
+
+.export-range-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.export-range-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.export-range-options input {
+    accent-color: #a78055;
+}
+
+.export-range-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.export-range-inputs input {
+    width: 90px;
+    padding: 8px;
+    border: 1px solid #d6c4ad;
+    border-radius: 6px;
+    background: #fffaf2;
+    color: #654b35;
+}
+
+
+/* 10. 출력 실행 버튼 */
+
+.export-submit {
+    width: 100%;
+    margin-top: 16px;
+    padding: 13px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #a78055;
+    color: #fffaf2;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: background 0.2s ease;
+}
+
+.export-submit:hover {
+    background: #8c6843;
+}
+
+.export-submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.export-status {
+    margin-top: 12px;
+    color: #80664d;
+    font-size: 12px;
+    text-align: center;
+}
+
+
+/* 11. 모바일 다운로드 아이콘 */
+
+.mobile-memory-download {
+    position: absolute;
+
+    right: 4%;
+    bottom: 3%;
+
+    width: 34px;
+    height: 34px;
+
+    display: grid;
+    place-items: center;
+
+    border: none;
+    background: transparent;
+
+    color: #fff8e8;
+    cursor: pointer;
+
+    z-index: 9500;
+}
+
+.mobile-memory-download svg {
+    width: 27px;
+    height: 27px;
+}
+
+
+/* 12. 모바일 선택창 */
+
+@media (max-width: 767px) {
+
+    .mobile-main-screen .ai-archive-link {
+        left: 83%;
+        top: 24%;
+        font-size: 13px;
+        color: #5b4330;
+    }
+
+    .memory-export-dialog {
+        width: 95vw;
+        max-height: 92dvh;
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .export-header h2 {
+        font-size: 24px;
+    }
+
+    .export-design-grid {
+        gap: 6px;
+    }
+
+    .export-design-card {
+        padding: 6px;
+    }
+
+    .export-preview {
+        height: 110px;
+    }
+
+    .export-design-name {
+        font-size: 11px;
+    }
+
+    .export-design-detail {
+        font-size: 9px;
+    }
+
+    .export-format-grid {
+        gap: 6px;
+    }
+
+    .export-format-button {
+        font-size: 10px;
+    }
+}
+
+
+/* 13. 키보드 접근성 */
+
+.ai-archive-link:focus-visible,
+.excel-flower-button:focus-visible,
+.memory-download-button:focus-visible,
+.export-design-card:focus-visible,
+.export-format-button:focus-visible,
+.export-submit:focus-visible {
+    outline: 2px solid #ae8960;
+    outline-offset: 3px;
+}
+
+
+/* 14. 애니메이션 최소화 환경 대응 */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .memory-export-dialog[open] {
+        animation: none;
+    }
+
+    .ai-archive-link,
+    .excel-flower-button,
+    .excel-flower-button svg,
+    .memory-download-button,
+    .export-design-card,
+    .export-format-button {
+        transition: none;
+    }
+}
