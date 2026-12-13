@@ -151,5 +151,10 @@ setTimeout(() => {
 
 /** 영상 속 추억 찾기 영역을 누르면 메인 화면으로 돌아갑니다. */
 findMemoryButton.addEventListener('click', () => {
-    window.location.href = '/search';
+    // 공통 문서 전환으로 영상·음악 페이드아웃 후 이동한다.
+    if (window.MemoryPageTransition) {
+        void window.MemoryPageTransition.go('/search');
+    } else {
+        window.location.href = '/search';
+    }
 });

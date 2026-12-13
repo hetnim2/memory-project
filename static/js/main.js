@@ -13,6 +13,7 @@
 // ==================================================
 
 import { memoriesApi } from './api.js';
+import { TRANSITION_MS, MEDIA_TIMEOUT_MS, animateTransition } from './transition.js';
 
 import { initializeAuth } from './auth.js?v=20261209-4';
 
@@ -81,6 +82,59 @@ memoryBgm.volume = 1;
 
 memoryBgm.loop = true;
 
+// 이름 검색 전용 BGM. 자동 이스터에그에서는 절대 재생하지 않는다.
+const searchBgm = new Audio('/static/audio/memory_search_bgm_v2.mp3');
+searchBgm.loop = true;
+searchBgm.preload = 'auto';
+let searchMusicAllowed = false;
+let searchMusicPageHidden = false;
+const autoEggEntry = document.documentElement.dataset.llmtAutoEgg === '1';
+function playSearchBgm() {
+    if (!searchMusicAllowed || searchMusicPageHidden || autoEggEntry ||
+        document.documentElement.dataset.memoryPageFade === 'leaving') return;
+    searchBgm.play().then(() => {
+        if (searchMusicAllowed) window.MemoryVolume?.setNeedsGesture(false);
+    }).catch(() => {
+        if (searchMusicAllowed) window.MemoryVolume?.setNeedsGesture(true, playSearchBgm);
+    });
+}
+function stopSearchBgm() {
+    searchMusicAllowed = false;
+    searchBgm.pause();
+    searchBgm.currentTime = 0;
+}
+function setSearchBgm(active, gain = 1) {
+    if (!active || autoEggEntry) { stopSearchBgm(); return; }
+    if (!searchMusicAllowed) searchBgm.currentTime = 0;
+    searchMusicAllowed = true;
+    searchBgm.volume = gain;
+    if (searchBgm.paused) playSearchBgm();
+}
+function searchGesture(e) { if (e.target instanceof Element && e.target.closest('.memory-volume-zone')) return; if(searchBgm.paused) playSearchBgm(); }
+document.addEventListener('pointerdown', searchGesture, true);
+document.addEventListener('pointerup', searchGesture, true);
+document.addEventListener('keydown', searchGesture, true);
+window.addEventListener('pagehide', () => {
+    searchMusicPageHidden = true; searchBgm.pause(); searchBgm.currentTime = 0;
+    memoryBgm.pause(); memoryBgm.currentTime = 0;
+    const egg = document.getElementById('easterEggMusic');
+    if(egg){egg.pause();egg.currentTime=0;}
+});
+window.addEventListener('pageshow', e => {
+    if (!e.persisted || autoEggEntry) return;
+    searchMusicPageHidden = false; searchMusicAllowed = false;
+    clearTimeout(easterEggTimer); clearTimeout(mobileEasterEggTimer);
+    easterEggViewer.classList.remove('is-open'); mobileEasterEggViewer.classList.remove('active');
+    for (const viewer of [easterEggViewer,mobileEasterEggViewer]) {
+        viewer.setAttribute('aria-hidden','true'); viewer.style.removeProperty('opacity'); viewer.style.removeProperty('transition');
+    }
+    stopEasterEggMusic();
+    screenTransitionBusy=false; queuedScreen=null;
+    screenCurtain.style.opacity='0';screenCurtain.style.display='none';screenCurtain.style.pointerEvents='none';
+    currentScreen=location.hash==='#memory'?'memory':location.hash==='#login'?'login':'main';
+    applyScreen(currentScreen,false,1);
+});
+
 
 // 모바일 브라우저의 음악 재생 권한 확보
 
@@ -93,7 +147,7 @@ mobileSearchButton.addEventListener(
                 '(max-width: 767px)'
             ).matches;
 
-        if (!isMobile) return;
+        if (!isMobile || screenTransitionBusy || currentScreen === 'memory') return;
 
         memoryBgm.currentTime = 0;
 
@@ -114,9 +168,10 @@ mobileSearchButton.addEventListener(
 // 4. 메인, 로그인, 메모리 화면 전환
 // ==================================================
 
-function showScreen(
+function applyScreen(
     screenName,
-    pushHistory = true
+    pushHistory = true,
+    initialGain = 1
 ) {
 
     const isMobile =
@@ -125,13 +180,15 @@ function showScreen(
         ).matches;
 
 
+    window.MemoryVolume?.reset();
+
     // 메모리 화면에서는 배경음악 재생
 
     if (screenName === 'memory') {
 
         memoryBgm.currentTime = 0;
 
-        memoryBgm.volume = 1;
+        memoryBgm.volume = initialGain;
 
         if (memoryBgm.paused) {
 
@@ -153,6 +210,8 @@ function showScreen(
         window.MemoryVolume?.setNeedsGesture(false);
     }
 
+
+    setSearchBgm(screenName === 'main', initialGain);
 
     // 메인 및 로그인 화면 표시 여부
 
@@ -257,6 +316,92 @@ function showScreen(
 
 
 // ==================================================
+// 공통 전환 모듈: 같은 문서 안의 메인·로그인·메모리 전환
+// 화면을 덮는 막과 음악의 음량 비율을 같은 진행률로 조절한다.
+// 페이지 넘김 및 이스터에그는 이 함수에 연결하지 않는다.
+// ==================================================
+let currentScreen = null;
+let screenTransitionBusy = false;
+let queuedScreen = null;
+const reducedScreenMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const screenCurtain = document.createElement('div');
+screenCurtain.setAttribute('aria-hidden', 'true');
+Object.assign(screenCurtain.style, {
+    position: 'fixed', inset: '0', background: '#000',
+    zIndex: '2147483646', opacity: '0', pointerEvents: 'none', display: 'none'
+});
+document.body.append(screenCurtain);
+
+function fadeScreen(from, to, musicFrom, musicTo) {
+    const paint = t => {
+        screenCurtain.style.opacity = String(from + (to - from) * t);
+        const gain = musicFrom + (musicTo - musicFrom) * t;
+        if (currentScreen === 'main') searchBgm.volume = gain;
+        else memoryBgm.volume = gain;
+    };
+    return new Promise(resolve => {
+        let done = false, timer, cancel = () => {};
+        const finish = () => {
+            if (done) return;
+            done = true; clearTimeout(timer); cancel(); paint(1); resolve();
+        };
+        paint(0);
+        if (reducedScreenMotion.matches || document.hidden) { finish(); return; }
+        cancel = animateTransition(TRANSITION_MS, (t, ended) => {
+            paint(t); if (ended) finish();
+        });
+        timer = setTimeout(finish, TRANSITION_MS + 200);
+    });
+}
+
+// 실제로 표시할 영상의 첫 프레임을 기다린다. 오류 시 포스터로 복귀한다.
+async function prepareScreenMedia(name) {
+    const mobile = matchMedia('(max-width: 767px)').matches;
+    const video = name === 'memory' ? (mobile ? mobileMemoryVideo : memoryVideo) : null;
+    const view = name === 'login' ? loginView : name === 'main' ? (mobile ? mobileMainScreen : mainScreen) : null;
+    const images = view ? [...view.querySelectorAll('img[src]')] : [];
+    const start = performance.now();
+    while (performance.now() - start < MEDIA_TIMEOUT_MS) {
+        if ((!video || video.readyState >= 2 || video.error) && images.every(img => img.complete)) return;
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+}
+
+async function showScreen(screenName, pushHistory = true) {
+    if (screenTransitionBusy) {
+        // 뒤로가기처럼 전환 중 들어오는 요청은 마지막 요청만 반영한다.
+        queuedScreen = [screenName, pushHistory];
+        return;
+    }
+    if (currentScreen === null) {
+        currentScreen = screenName;
+        applyScreen(screenName, pushHistory);
+        return;
+    }
+    if (currentScreen === screenName) return;
+    screenTransitionBusy = true;
+    screenCurtain.style.display = 'block';
+    screenCurtain.style.pointerEvents = 'auto';
+    const oldGain = currentScreen === 'memory' ? memoryBgm.volume : currentScreen === 'main' ? searchBgm.volume : 0;
+    try {
+        await fadeScreen(0, 1, oldGain, 0);
+        applyScreen(screenName, pushHistory, 0);
+        currentScreen = screenName;
+        await prepareScreenMedia(screenName);
+        await fadeScreen(1, 0, 0, (screenName === 'memory' || screenName === 'main') ? 1 : 0);
+    } finally {
+        screenCurtain.style.opacity = '0';
+        screenCurtain.style.display = 'none';
+        screenCurtain.style.pointerEvents = 'none';
+        memoryBgm.volume = currentScreen === 'memory' ? 1 : 0;
+        searchBgm.volume = currentScreen === 'main' ? 1 : 0;
+        screenTransitionBusy = false;
+        const next = queuedScreen; queuedScreen = null;
+        if (next) void showScreen(...next);
+    }
+}
+
+// ==================================================
 // 5. 이름으로 추억 검색
 // ==================================================
 
@@ -333,7 +478,7 @@ async function loadMemoriesByName(
 
         // 메모리 화면으로 이동
 
-        showScreen('memory');
+        await showScreen('memory');
 
 
     } catch (error) {
@@ -365,9 +510,10 @@ async function loadMemoriesByName(
 
 function startMemoryBgm() {
 
+    if (currentScreen === 'memory' || screenTransitionBusy) return;
     memoryBgm.currentTime = 0;
 
-    memoryBgm.volume = 1;
+    memoryBgm.volume = 0;
 
     memoryBgm.play().then(()=>window.MemoryVolume?.setNeedsGesture(false)).catch(error => {
 
@@ -538,6 +684,8 @@ const easterEggMusic =
 // ==================================================
 
 function startEasterEggMusic() {
+    window.MemoryVolume?.reset();
+    stopSearchBgm();
 
     if (!easterEggMusic) return;
 
@@ -639,7 +787,7 @@ function lockEasterEggNext() {
 
             easterEggNext.disabled = false;
 
-        }, 4500);
+        }, 4000);
 
         return;
     }
@@ -674,6 +822,7 @@ function lockEasterEggNext() {
 function showEasterEggImage(index) {
 
     easterEggIndex = index;
+    easterEggNext.disabled = true;
 
     easterEggImage.classList.add(
         'is-changing'
@@ -703,9 +852,40 @@ function showEasterEggImage(index) {
 
         lockEasterEggNext();
 
-    }, 250);
+    }, TRANSITION_MS);
 }
 
+
+// 수동 이스터에그 진입: 공통 화면 페이드와 음악 페이드 사용.
+async function openManualEgg(viewer, image, next, openClass, lockNext) {
+    if (screenTransitionBusy) return;
+    screenTransitionBusy = true;
+    screenCurtain.style.display = 'block';
+    screenCurtain.style.pointerEvents = 'auto';
+    const gain = searchBgm.volume;
+    try {
+        await fadeScreen(0, 1, gain, 0);
+        startEasterEggMusic();
+        easterEggMusic.volume = 0;
+        viewer.classList.add(openClass);
+        viewer.setAttribute('aria-hidden','false');
+        next.disabled = true;
+        image.classList.remove('is-changing');
+        image.src = easterEggImages[0];
+        if(openClass==='active'){next.innerHTML='<span class="go-home-arrow">→</span>';next.setAttribute('aria-label','다음');}
+        await Promise.race([image.decode().catch(()=>{}),new Promise(r=>setTimeout(r,MEDIA_TIMEOUT_MS))]);
+        await new Promise(resolve=>{
+            let done=false, timer, cancel=()=>{};
+            const finish=()=>{if(done)return;done=true;clearTimeout(timer);cancel();screenCurtain.style.opacity='0';easterEggMusic.volume=1;resolve();};
+            if(reducedScreenMotion.matches||document.hidden){finish();return;}
+            cancel=animateTransition(TRANSITION_MS,(t,end)=>{screenCurtain.style.opacity=String(1-t);easterEggMusic.volume=t;if(end)finish();});
+            timer=setTimeout(finish,TRANSITION_MS+200);
+        });
+        lockNext();
+    } finally {
+        screenCurtain.style.opacity='0';screenCurtain.style.display='none';screenCurtain.style.pointerEvents='none';screenTransitionBusy=false;
+    }
+}
 
 // ==================================================
 // 14. PC 이스터에그 시작 및 종료
@@ -717,18 +897,7 @@ easterEggTrigger.addEventListener(
 
         easterEggIndex = 0;
 
-        startEasterEggMusic();
-
-        easterEggViewer.classList.add(
-            'is-open'
-        );
-
-        easterEggViewer.setAttribute(
-            'aria-hidden',
-            'false'
-        );
-
-        showEasterEggImage(0);
+        void openManualEgg(easterEggViewer,easterEggImage,easterEggNext,'is-open',lockEasterEggNext);
     }
 );
 
@@ -753,9 +922,8 @@ easterEggNext.addEventListener(
 
         } else {
 
-            stopEasterEggMusic();
-
-            window.location.href = '/';
+            if(window.MemoryPageTransition) void window.MemoryPageTransition.go('/');
+            else window.location.href='/';
         }
     }
 );
@@ -821,6 +989,7 @@ function lockMobileEasterEggNext() {
 function showMobileEasterEggImage(index) {
 
     mobileEasterEggIndex = index;
+    mobileEasterEggNext.disabled = true;
 
     mobileEasterEggImage.classList.add(
         'is-changing'
@@ -880,7 +1049,7 @@ function showMobileEasterEggImage(index) {
 
         lockMobileEasterEggNext();
 
-    }, 250);
+    }, TRANSITION_MS);
 }
 
 
@@ -894,18 +1063,7 @@ mobileEasterEggTrigger.addEventListener(
 
         mobileEasterEggIndex = 0;
 
-        startEasterEggMusic();
-
-        mobileEasterEggViewer.classList.add(
-            'active'
-        );
-
-        mobileEasterEggViewer.setAttribute(
-            'aria-hidden',
-            'false'
-        );
-
-        showMobileEasterEggImage(0);
+        void openManualEgg(mobileEasterEggViewer,mobileEasterEggImage,mobileEasterEggNext,'active',lockMobileEasterEggNext);
     }
 );
 
@@ -930,33 +1088,135 @@ mobileEasterEggNext.addEventListener(
 
         } else {
 
-            stopEasterEggMusic();
-
-            history.back();
+            mobileEasterEggNext.disabled=true;
+            mobileEasterEggViewer.style.transition=`opacity ${TRANSITION_MS}ms ease-in-out`;
+            mobileEasterEggViewer.style.opacity='0';
+            Promise.all([new Promise(r=>setTimeout(r,TRANSITION_MS)),window.MemoryVolume?.fadeOutAll(TRANSITION_MS)]).then(()=>{stopEasterEggMusic();history.back();});
         }
     }
 );
 // ==================================================
 // 19. LLMT 체험 전용 연결 (일반 웹 방문은 기존 동작 유지)
 // ==================================================
-if(window.parent!==window && new URLSearchParams(location.search).get('llmt')==='1'){
+// LLMT 전용 자동 이스터에그: 기존 PC·모바일 수동 버튼 로직에는 손대지 않는다.
+const llmtAutoEgg = window.parent !== window &&
+    new URLSearchParams(location.search).get('llmt') === '1' &&
+    new URLSearchParams(location.search).get('mode') === 'llmt';
+if (llmtAutoEgg) {
+    const origin = `${location.protocol}//${location.hostname}:5173`;
+    const viewer = easterEggViewer;
+    const image = easterEggImage;
+    const next = easterEggNext;
+    const interval = 4000;
+    const fade = TRANSITION_MS;
+    const photoFade = TRANSITION_MS;
+    let leaving = false, ready = false, timer = 0, imageTimer = 0, startedAt = 0;
+    const preloaded = easterEggImages.map(src => { const img = new Image(); img.src = src; return img; });
+    const send = (data) => window.parent.postMessage(data, origin);
+    // main은 기존 부모 메시지 규약의 단계 이름이다. 실제 표시는 자동 이스터에그다.
+    send({type:'llmt-phase', phase:'main'});
+    document.documentElement.dataset.llmtAutoEgg = '1';
+    viewer.classList.add('is-open');
+    viewer.setAttribute('aria-hidden', 'false');
+    next.disabled = true;
+    next.style.setProperty('display', 'none', 'important');
+    next.classList.remove('is-ready', 'is-last');
+    clearTimeout(easterEggTimer);
+    image.src = easterEggImages[0];
+    image.classList.remove('is-changing');
+    function clearAutoTimers() { clearTimeout(timer); clearTimeout(imageTimer); }
+    async function leave(destination) {
+        if (leaving || !ready) return;
+        leaving = true;
+        clearAutoTimers();
+        send({type:'llmt-inactive'});
+        if (destination === 'archive' && window.MemoryPageTransition) {
+            await window.MemoryPageTransition.go('/ai-archive?llmt=1');
+            return;
+        }
+        // 이스터에그 화면과 음악을 함께 페이드아웃한다.
+        viewer.style.transition = `opacity ${fade}ms ease-in-out`;
+        viewer.style.opacity = '0';
+        const gain = easterEggMusic.volume;
+        const t0 = performance.now();
+        await new Promise(resolve => {
+            let finished = false;
+            const done = () => { if (finished) return; finished = true; easterEggMusic.volume = 0; resolve(); };
+            const tick = now => {
+                if (finished) return;
+                const t = Math.min(1, (now - t0) / fade);
+                easterEggMusic.volume = gain * (1 - Math.max(0,t));
+                if (t < 1) requestAnimationFrame(tick); else done();
+            };
+            requestAnimationFrame(tick);
+            setTimeout(done, fade + 100);
+        });
+        stopEasterEggMusic();
+        if (destination === 'archive') location.href = '/ai-archive?llmt=1';
+        else send({type:'llmt-return', destination:'motion'});
+    }
+    // 사진 교체 간격 4초, 각 페이드 1초. 지연 시 연속 급속 전환하지 않는다.
+    function scheduleNext(index) {
+        if (leaving) return;
+        // 실제 표시 시점 기준으로 다음 사진을 예약하여 지연 후 급속 넘김 방지.
+        const deadline = performance.now() + interval;
+        if (index === easterEggImages.length - 1) {
+            timer = setTimeout(() => void leave('archive'), Math.max(0, deadline - performance.now()));
+            return;
+        }
+        timer = setTimeout(() => {
+            if (leaving) return;
+            image.classList.add('is-changing');
+            imageTimer = setTimeout(() => {
+                if (leaving) return;
+                const n = index + 1;
+                image.src = easterEggImages[n];
+                image.classList.remove('is-changing');
+                scheduleNext(n);
+            }, Math.max(0, deadline - performance.now()));
+        }, Math.max(0, deadline - performance.now() - photoFade));
+    }
+    window.addEventListener('message', e => {
+        if (e.origin !== origin || e.source !== window.parent || e.data?.type !== 'llmt-leave' || !ready || leaving) return;
+        // 부모도 10초를 검사하지만 자식에서도 최초 10초 동안 전환을 거부한다.
+        if (performance.now() - startedAt < 10000) return;
+        if (e.data.destination === 'archive' || e.data.destination === 'motion') void leave(e.data.destination);
+    });
+    window.addEventListener('pagehide', () => { leaving = true; clearAutoTimers(); stopEasterEggMusic(); }, {once:true});
+    async function beginAutoEgg() {
+        // 최초 사진 및 기존 페이지 페이드 준비 완료 후 36초/10초 카운트 시작.
+        await Promise.race([preloaded[0].decode().catch(()=>{}), new Promise(resolve=>setTimeout(resolve,2500))]);
+        if (leaving) return;
+        startEasterEggMusic();
+        const waitStart = performance.now();
+        while (document.documentElement.dataset.memoryPageFade && performance.now() - waitStart < 7200) {
+            await new Promise(resolve=>setTimeout(resolve,50));
+        }
+        if (leaving) return;
+        startedAt = performance.now();
+        ready = true;
+        send({type:'llmt-ready', phase:'main'});
+        scheduleNext(0);
+    }
+    void beginAutoEgg();
+} else if(window.parent!==window && new URLSearchParams(location.search).get('llmt')==='1'){
     const origin=`${location.protocol}//${location.hostname}:5173`;
     const app=document.getElementById('app');
     let leaving=false;
-    // 메인 화면은 기존과 동일하게 무음으로 유지한다.
-    app.style.transition='opacity 650ms ease';app.style.opacity='0';
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{app.style.opacity='1';}));
+    // 메인 화면 음악은 공통 음량 및 페이드 설정을 따른다.
+    // 공통 문서 페이드가 화면과 음악을 함께 제어한다.
     window.parent.postMessage({type:'llmt-phase',phase:'main'},origin);
     let readySent=false;
     function notifyReady(){if(!readySent&&!leaving&&!mainScreen.hidden){readySent=true;window.parent.postMessage({type:'llmt-ready',phase:'main'},origin);}}
-    app.addEventListener('transitionend',e=>{if(e.target===app&&e.propertyName==='opacity')notifyReady();});
-    setTimeout(notifyReady,850);
+    const entryObserver = new MutationObserver(()=>{if(!document.documentElement.dataset.memoryPageFade){entryObserver.disconnect();notifyReady();}});
+    entryObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-memory-page-fade']});
+    if(!document.documentElement.dataset.memoryPageFade)notifyReady();
+    setTimeout(notifyReady,MEDIA_TIMEOUT_MS+TRANSITION_MS+500);
     async function openArchive(){
         if(leaving || mainScreen.hidden)return;
-        leaving=true;app.style.opacity='0';
-        // 현재는 메인 음악이 없다. 나중에 추가된 음악도 함께 페이드아웃한다.
-        await Promise.all([new Promise(resolve=>setTimeout(resolve,650)),window.MemoryVolume?.fadeOutAll(650)]);
-        location.href='/ai-archive?llmt=1';
+        leaving=true;
+        if(window.MemoryPageTransition) await window.MemoryPageTransition.go('/ai-archive?llmt=1');
+        else location.href='/ai-archive?llmt=1';
     }
     document.querySelectorAll('.ai-archive-link').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();void openArchive();}));
     window.addEventListener('message',e=>{if(e.origin===origin&&e.source===window.parent&&e.data?.type==='llmt-leave'&&e.data.destination==='archive')void openArchive();});

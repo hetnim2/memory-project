@@ -2,13 +2,29 @@
 <html lang="ko">
 <head>
     <link rel="stylesheet" href="/static/css/volume-control.css?v=20261210-2">
-    <script src="/static/js/volume-control.js?v=20261210-2"></script>
+    <script src="/static/js/volume-control.js?v=20261213-screenfinal"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>익명으로 추억 남기기 | 한장의 추억</title>
     <link rel="stylesheet" href="/static/css/fonts.css?v=20260913-3">
     <link rel="stylesheet" href="/static/css/write.css?v=20261003-3">
+    <!-- 공통 페이지 전환: 첫 화면부터 검은 막과 음악의 페이드 비율을 준비한다. -->
+    <style>
+      html[data-memory-page-fade]::after { content:""; position:fixed; inset:0; z-index:2147483647; background:#000; opacity:var(--memory-page-opacity,1); pointer-events:none; }
+      html[data-memory-page-fade="leaving"]::after { pointer-events:auto; }
+    </style>
+    <script>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.dataset.memoryPageFade='entering';
+        window.MemoryVolume?.setPageGain(0);
+        window.__memoryFadeFallback=setTimeout(()=>{
+          delete document.documentElement.dataset.memoryPageFade;
+          window.MemoryVolume?.setPageGain(1);
+        },7000);
+      }
+    </script>
+    <script type="module" src="/static/js/page-transition.js?v=20261213-screenfinal"></script>
 </head>
 <body>
     <main class="write-page">
@@ -80,5 +96,50 @@
     </main>
 
    <script type="module" src="/static/js/write.js?v=20261006-2"></script>
+    <!-- 화면 전용 배경음악 / 공통 볼륨 연동 -->
+    <audio id="writeBgm" src="/static/audio/memory_write_bgm.mp3?v=20261213-write1" preload="auto" loop></audio>
+    <script>
+(() => {
+  const bgm = document.getElementById('writeBgm');
+  let leaving = false, pending = false, generation = 0;
+  window.MemoryVolume?.track(bgm);
+  const allowed = () => !leaving && document.documentElement.dataset.memoryPageFade !== 'leaving';
+  function play() {
+    if (!allowed() || pending || !bgm.paused) return;
+    const token = generation;
+    pending = true;
+    bgm.play().then(() => {
+      if (token !== generation) return;
+      pending = false;
+      if (!allowed()) { bgm.pause(); return; }
+      window.MemoryVolume?.setNeedsGesture(false);
+    }).catch(() => {
+      if (token !== generation) return;
+      pending = false;
+      if (allowed()) window.MemoryVolume?.setNeedsGesture(true, play);
+    });
+  }
+  function gesture(e) {
+    // 음량 버튼은 자체 재시도 기능을 사용하여 음소거 토글과 충돌하지 않게 한다.
+    if (e.target instanceof Element && e.target.closest('.memory-volume-zone')) return;
+    play();
+  }
+  document.addEventListener('pointerdown', gesture, true);
+  document.addEventListener('pointerup', gesture, true);
+  document.addEventListener('keydown', gesture, true);
+  window.addEventListener('pagehide', () => {
+    generation++; leaving = true; pending = false;
+    bgm.pause(); bgm.currentTime = 0;
+  });
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    generation++; leaving = false; pending = false;
+    bgm.pause(); bgm.currentTime = 0; bgm.volume = 1;
+    play();
+  });
+  bgm.volume = 1;
+  play();
+})();
+    </script>
 </body>
 </html>

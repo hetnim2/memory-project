@@ -93,9 +93,51 @@ async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
 
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
+    # LLMT_FRAME_POLICY_V2: 같은 로컬/LAN 호스트의 LLMT(5173)만 허용한다.
+    # 로컬/LAN 화면만 허용하며 관리자 API 및 외부 인터넷 호스트에는 DENY를 유지한다.
+    from ipaddress import ip_address, ip_network
+
+    host = (request.url.hostname or "").lower()
+    trusted_local = host == "localhost"
+    if not trusted_local:
+        try:
+            address = ip_address(host)
+            trusted_local = address.is_loopback or any(
+                address in ip_network(network)
+                for network in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
+            )
+        except ValueError:
+            trusted_local = False
+    if (
+        trusted_local
+        and request.url.scheme in ("http", "https")
+        and request.method in ("GET", "HEAD")
+        and request.url.path in ("/", "/search", "/write", "/ai-archive")
+        and response.headers.get("content-type", "").startswith("text/html")
+        and 200 <= response.status_code < 300
+    ):
+        frame_host = f"[{host}]" if ":" in host else host
+        parent = f"{request.url.scheme}://{frame_host}:5173"
+        # X-Frame-Options DENY와 충돌하지 않도록 이 응답에만 제거하고
+        # CSP frame-ancestors로 정확한 부모 출처를 지정한다.
+        if "X-Frame-Options" in response.headers:
+            del response.headers["X-Frame-Options"]
+        existing = response.headers.get("Content-Security-Policy")
+        policy = f"frame-ancestors {parent}"
+        response.headers["Content-Security-Policy"] = f"{existing}, {policy}" if existing else policy
+    else:
+        response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+
+    # HTML/코드만 최신 응답 사용. 이미지, 영상, 음악의 캐시는 유지한다.
+    content_type = response.headers.get("content-type", "").lower()
+    if (content_type.startswith("text/html") or
+        (request.url.path.startswith("/static/") and
+         request.url.path.lower().endswith((".js", ".mjs", ".css")))):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
 
     return response
 

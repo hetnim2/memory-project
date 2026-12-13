@@ -89,9 +89,9 @@ function choose(choice) {
         selectedVideo.play().catch(() => {});
     }
 
-    window.setTimeout(() => {
-        window.location.assign(destinations[choice]);
-    }, reducedMotion.matches ? 0 : 520);
+    // 기존 선택 연출 이후 화면과 음악을 공통 엔진으로 전환한다.
+    if (window.MemoryPageTransition) window.MemoryPageTransition.go(destinations[choice]);
+    else window.location.assign(destinations[choice]);
 }
 
 
@@ -115,7 +115,7 @@ mobileCards.forEach((card) => {
     const choice = card.dataset.choice;
 
     card.addEventListener('click', () => {
-        window.location.assign(destinations[choice]);
+        choose(choice);
     });
 });
 

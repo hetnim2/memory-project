@@ -20,7 +20,33 @@
           href="/static/css/memory-tools.css?v=20261209-3">
 
     <link rel="stylesheet" href="/static/css/volume-control.css?v=20261210-2">
-    <script src="/static/js/volume-control.js?v=20261210-2"></script>
+    <script src="/static/js/volume-control.js?v=20261213-screenfinal"></script>
+    <!-- LLMT 자동 이스터에그 진입 때만 메인 화면의 순간 노출을 막는다. -->
+    <script>
+      if (window.parent !== window && new URLSearchParams(location.search).get('llmt') === '1' && new URLSearchParams(location.search).get('mode') === 'llmt') {
+        document.documentElement.dataset.llmtAutoEgg = '1';
+      }
+    </script>
+    <style>html[data-llmt-auto-egg="1"] #app { visibility: hidden; }
+    #easterEggImage, #mobileEasterEggImage { opacity: 1; transition: opacity 1000ms ease-in-out !important; }
+    #easterEggImage.is-changing, #mobileEasterEggImage.is-changing { opacity: 0 !important; }
+    </style>
+    <!-- 공통 페이지 전환: 첫 화면부터 검은 막과 음악의 페이드 비율을 준비한다. -->
+    <style>
+      html[data-memory-page-fade]::after { content:""; position:fixed; inset:0; z-index:2147483647; background:#000; opacity:var(--memory-page-opacity,1); pointer-events:none; }
+      html[data-memory-page-fade="leaving"]::after { pointer-events:auto; }
+    </style>
+    <script>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.dataset.memoryPageFade='entering';
+        window.MemoryVolume?.setPageGain(0);
+        window.__memoryFadeFallback=setTimeout(()=>{
+          delete document.documentElement.dataset.memoryPageFade;
+          window.MemoryVolume?.setPageGain(1);
+        },7000);
+      }
+    </script>
+    <script type="module" src="/static/js/page-transition.js?v=20261213-screenfinal"></script>
 </head>
 
 <body>
@@ -967,7 +993,7 @@
 
 <script
     type="module"
-    src="/static/js/main.js?v=20261210-2">
+    src="/static/js/main.js?v=20261213-screenfinal">
 </script>
 
 </body>

@@ -1,7 +1,7 @@
 """기존 HTML 화면을 FastAPI 템플릿으로 전달합니다."""
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from config import BASE_DIR
@@ -22,6 +22,11 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 @router.get("/", response_class=HTMLResponse, include_in_schema=False)
 def choice_page(request: Request):
     """추억 검색과 기록 중에서 먼저 선택하는 시작 화면입니다."""
+    # LLMT_ROOT_REDIRECT_V2: 루트 재시도도 준비 신호가 있는 검색 화면으로 이동.
+    if request.query_params.get("llmt") == "1":
+        query = request.url.query
+        return RedirectResponse(url="/search?" + query, status_code=307,
+                                headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(
         request=request,
         name="choice.html"
